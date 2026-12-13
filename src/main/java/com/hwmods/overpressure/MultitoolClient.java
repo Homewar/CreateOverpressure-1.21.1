@@ -23,10 +23,6 @@ public final class MultitoolClient {
     private MultitoolClient() {
     }
 
-    public static void open(InteractionHand hand) {
-        Minecraft.getInstance().setScreen(new MultitoolRadialScreen(hand));
-    }
-
     @SubscribeEvent
     static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(CYCLE);
@@ -35,6 +31,7 @@ public final class MultitoolClient {
     @SubscribeEvent
     static void onClientTick(ClientTickEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
+        MultitoolAnimation.tick(minecraft);
         while (CYCLE.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null) {
                 continue;

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "overpressure:drill_vacuum"
+    },
+    {
+      "item": "create:filter"
+    },
+    {
+      "item": "create:brass_sheet"
+    }
+  ],
+  "result": {
+    "id": "overpressure:drill_filtered_vacuum"
+  }
+}

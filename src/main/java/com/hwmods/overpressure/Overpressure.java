@@ -24,6 +24,8 @@ public class Overpressure {
     public Overpressure(IEventBus modBus, ModContainer modContainer) {
         LegacyRegistryAliases.register();
         ModBlocks.register(modBus);
+        PneumaticMultitoolItem.COMPONENTS.register(modBus);
+        DrillSettingsMenu.MENUS.register(modBus);
         ModEntities.ENTITY_TYPES.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModSoundEvents.SOUND_EVENTS.register(modBus);
@@ -38,7 +40,6 @@ public class Overpressure {
         modBus.addListener(com.hwmods.overpressure.tube.FluidTubeFlowPayload::register);
         modBus.addListener(MultitoolActionPayload::register);
         modBus.addListener(MultitoolSpeedPayload::register);
-        modBus.addListener(MultitoolOpenPayload::register);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
     }
 

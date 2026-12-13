@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:netherite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "overpressure:diamond_multitool_core"
+  },
+  "addition": {
+    "item": "overpressure:netherite_core_upgrade"
+  },
+  "result": {
+    "id": "overpressure:netherite_multitool_core"
+  }
+}

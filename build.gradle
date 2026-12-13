@@ -177,6 +177,38 @@ sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
 
+// Keep the Blockbench exports editable as complete items. Split their named
+// elements only for the assembled tool's independently moving render passes.
+def generateMultitoolParts = tasks.register('generateMultitoolParts') {
+    def models = file('src/main/resources/assets/overpressure/models/item')
+    def output = layout.buildDirectory.dir('generated/multitoolParts')
+    inputs.files(new File(models, 'pneumatic_drill_attachment.json'),
+            new File(models, 'pneumatic_chainsaw_attachment.json'))
+    outputs.dir(output)
+    doLast {
+        def folder = new File(output.get().asFile, 'assets/overpressure/models/item')
+        folder.mkdirs()
+        ['drill', 'chainsaw'].each { kind ->
+            def source = new File(models, "pneumatic_${kind}_attachment.json")
+            def model = new groovy.json.JsonSlurper().parse(source)
+            def prefix = kind == 'drill' ? 'steel_drill_' : 'steel_chain_tooth_'
+            def (moving, fixed) = model.elements.split { it.name.startsWith(prefix) }
+            def writePart = { name, elements ->
+                if (!elements) throw new GradleException("Missing geometry for ${name}")
+                def part = [textures: model.textures, elements: elements]
+                new File(folder, "${name}.json").setText(groovy.json.JsonOutput.toJson(part), 'UTF-8')
+            }
+            writePart("${kind}_fixed", fixed)
+            writePart("${kind}_moving", moving)
+            if (kind == 'chainsaw') {
+                writePart('chain_tooth', moving.findAll { it.name == 'steel_chain_tooth_top_1' })
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir generateMultitoolParts
+neoForge.ideSyncTask generateMultitoolParts
+
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
     publications {

@@ -1,11 +1,13 @@
 package com.hwmods.overpressure.mixin;
 
 import com.hwmods.overpressure.PneumaticMultitoolItem;
+import com.hwmods.overpressure.SawTreeFelling;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,10 +15,19 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayerGameMode.class)
 public abstract class MultitoolServerMiningMixin {
     @Shadow @Final protected ServerPlayer player;
+
+    @Inject(method = "removeBlock", at = @At("RETURN"))
+    private void overpressure$fellAfterCut(BlockPos pos, BlockState state, boolean canHarvest,
+            CallbackInfoReturnable<Boolean> result) {
+        if (result.getReturnValueZ() && (canHarvest || player.isCreative())) {
+            SawTreeFelling.afterCut(player, pos, state);
+        }
+    }
 
     @Inject(method = "handleBlockBreakAction", at = @At("HEAD"), cancellable = true)
     private void overpressure$blockUnpoweredMining(BlockPos pos, ServerboundPlayerActionPacket.Action action,

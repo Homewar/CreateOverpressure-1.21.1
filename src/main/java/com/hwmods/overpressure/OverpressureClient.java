@@ -36,6 +36,8 @@ public class OverpressureClient {
         com.hwmods.overpressure.tube.TubeSectionRenderer.init();
         modBus.addListener(OverpressureClient::onClientSetup);
         modBus.addListener(OverpressureClient::registerRenderers);
+        modBus.addListener(OverpressureClient::registerMenus);
+        modBus.addListener(MultitoolAnimation::registerHandPose);
         modBus.addListener(OverpressureClient::registerAdditionalModels);
         modBus.addListener(OverpressureClient::modifyBakedModels);
         modBus.addListener(OverpressureClient::registerParticleProviders);
@@ -106,7 +108,13 @@ public class OverpressureClient {
         );
     }
 
+    static void registerMenus(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(DrillSettingsMenu.TYPE.get(), MultitoolRadialScreen::new);
+    }
+
     static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+        MultitoolModuleRenderer.registerModels(event);
+        event.register(MultitoolAnimation.CHAIN_TOOTH);
         event.register(GLOWING_PILLAR_MODEL);
         event.register(PNEUMATIC_CAPSULE_MODEL);
         event.register(DEVIDER_BLOCK_MODEL);

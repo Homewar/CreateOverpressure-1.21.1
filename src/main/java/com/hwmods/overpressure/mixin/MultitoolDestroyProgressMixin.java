@@ -19,7 +19,7 @@ public abstract class MultitoolDestroyProgressMixin {
         var tool = player.getMainHandItem();
         if (PneumaticMultitoolItem.from(tool) != null) {
             result.setReturnValue(PneumaticMultitoolItem.limitDestroyProgress(
-                    tool, (BlockState) (Object) this, result.getReturnValueF()));
+                    tool, (BlockState) (Object) this, level, pos, result.getReturnValueF()));
         }
     }
 }

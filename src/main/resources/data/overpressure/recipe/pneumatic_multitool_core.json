@@ -8,7 +8,7 @@
   ],
   "key": {
     "B": {
-      "item": "create:brass_sheet"
+      "item": "create:copper_sheet"
     },
     "L": {
       "item": "minecraft:redstone_lamp"
@@ -24,7 +24,7 @@
     }
   },
   "result": {
-    "id": "overpressure:pneumatic_multitool_core",
+    "id": "overpressure:copper_multitool_core",
     "count": 1
   }
 }

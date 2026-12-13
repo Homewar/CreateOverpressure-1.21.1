@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hwmods.overpressure.MirroredMultitoolModel;
+import com.hwmods.overpressure.MultitoolModuleRenderer;
+import com.hwmods.overpressure.MultitoolAnimation;
 import com.hwmods.overpressure.PneumaticMultitoolCableRenderer;
 import com.hwmods.overpressure.PneumaticMultitoolItem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -56,10 +58,23 @@ public abstract class MultitoolPortCaptureMixin {
             int light, int overlay, PoseStack pose, VertexConsumer buffer, ItemStack renderedStack,
             ItemDisplayContext context, boolean leftHand, PoseStack renderPose, MultiBufferSource buffers,
             int packedLight, int packedOverlay, BakedModel model) {
-        if (PneumaticMultitoolItem.from(stack) != null && overpressure$mirrorHand(context, leftHand)) {
+        boolean mirror = overpressure$mirrorHand(context, leftHand);
+        if (PneumaticMultitoolItem.from(stack) != null && MultitoolAnimation.renderMovingPart(
+                renderer, model, pass, stack, context, mirror, light, overlay, pose, buffer)) {
+            return;
+        }
+        if (PneumaticMultitoolItem.from(stack) != null && mirror) {
             pass = new MirroredMultitoolModel(pass);
         }
         renderer.renderModelLists(pass, stack, light, overlay, pose, buffer);
+    }
+
+    @Inject(method = OVERPRESSURE_ITEM_RENDER, at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
+    private void overpressure$renderModules(ItemStack stack, ItemDisplayContext context, boolean leftHand,
+            PoseStack pose, MultiBufferSource buffers, int light, int overlay, BakedModel model, CallbackInfo callback) {
+        MultitoolModuleRenderer.render((ItemRenderer) (Object) this, stack, pose, buffers, light, overlay,
+                overpressure$mirrorHand(context, leftHand));
     }
 
     @Unique

@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
@@ -23,6 +24,40 @@ import org.joml.Vector3f;
 @GameTestHolder(Overpressure.MODID)
 @PrefixGameTestTemplate(false)
 public class OxygenPillarGameTests {
+    @GameTest(template = "routing_empty")
+    public static void nearestPoweredPillarWinsEvenWithAnExtraRelay(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos near = helper.absolutePos(new BlockPos(12, 5, 20));
+        BlockPos far = helper.absolutePos(new BlockPos(18, 5, 20));
+        BlockPos isolated = helper.absolutePos(new BlockPos(3, 5, 20));
+        BlockPos connector = new BlockPos(24, 5, 20);
+        helper.assertTrue(OxygenPillarEntity.place(level, near, Direction.UP, false), "Place the nearest relay");
+        helper.assertTrue(OxygenPillarEntity.place(level, far, Direction.UP, false), "Place the relay closest to the connector");
+        helper.assertTrue(OxygenPillarEntity.place(level, isolated, Direction.UP, false), "Place an unpowered relay");
+        helper.setBlock(connector, ModBlocks.PNEUMATIC_CONNECTOR.get());
+        helper.setBlock(connector.south(), ModBlocks.CREATIVE_ITEM_PUMP.get().defaultBlockState()
+                .setValue(ItemPumpBlock.FACING, Direction.NORTH));
+
+        helper.runAfterDelay(10, () -> {
+            Vec3 origin = Vec3.atCenterOf(near).add(1, 0, 0);
+            var air = PneumaticAirNetwork.findPillarSupply(level, origin);
+            var tool = PneumaticAirNetwork.findToolSupply(level, origin, MultitoolTier.DIAMOND.range());
+            helper.assertTrue(air != null && air.entryPillar().blockPosition().equals(near),
+                    "Breathing should use the nearest powered relay even if its route has an extra hop");
+            helper.assertTrue(tool != null && tool.entryPillar() == air.entryPillar() && tool.connector() == air.connector(),
+                    "The multitool should enter through the same relay even when the connector is in direct range");
+
+            var beyondIsolated = PneumaticAirNetwork.findPillarSupply(level, Vec3.atCenterOf(isolated).add(2, 0, 0));
+            helper.assertTrue(beyondIsolated != null && beyondIsolated.entryPillar() == air.entryPillar(),
+                    "The closest relay should be skipped if it has no supply");
+            var direct = PneumaticAirNetwork.findToolSupply(level, Vec3.atCenterOf(helper.absolutePos(connector)),
+                    MultitoolTier.COPPER.range());
+            helper.assertTrue(direct != null && direct.entryPillar() == null && direct.connector() == air.connector(),
+                    "The multitool should still connect directly if no relay is in range");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "routing_empty")
     public static void wallPillarKeepsItsMountFace(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -85,6 +120,12 @@ public class OxygenPillarGameTests {
             var supply = PneumaticAirNetwork.findPillarSupply(level, player.position());
             helper.assertTrue(supply != null && supply.entryPillar() == pillar,
                     "The breathing hose should use the pillar that leads to the pump");
+            var distantPlayer = pillar.position().add(0.0, 0.0, -12.0);
+            var gold = PneumaticAirNetwork.findToolSupply(level, distantPlayer, MultitoolTier.GOLD.range());
+            var diamond = PneumaticAirNetwork.findToolSupply(level, distantPlayer, MultitoolTier.DIAMOND.range());
+            helper.assertTrue((gold == null || gold.connector() != supply.connector())
+                    && diamond != null && diamond.connector() == supply.connector(),
+                    "A pillar 12 blocks away should reach diamond but not gold cores");
 
             tank.set(AllDataComponents.BACKTANK_AIR, 0);
             var empty = NeoForge.EVENT_BUS.post(new LivingBreatheEvent(player, false, 1, 0));

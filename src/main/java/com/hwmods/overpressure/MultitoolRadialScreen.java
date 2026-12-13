@@ -2,44 +2,45 @@ package com.hwmods.overpressure;
 
 import org.lwjgl.glfw.GLFW;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-public class MultitoolRadialScreen extends Screen {
-    private static final int RADIUS = 72;
+public class MultitoolRadialScreen extends AbstractContainerScreen<DrillSettingsMenu> {
+    private static final int CX = DrillSettingsMenu.CENTER_X;
+    private static final int CY = DrillSettingsMenu.CENTER_Y;
     private static final int SLOT_SIZE = 24;
+    private static final int DRILL_X = CX - 55;
+    private static final int SAW_X = CX + 31;
+    private static final int SLOT_Y = CY - 12;
+    private static final int TEXT_COLOR = 0xFFF3E3BC;
+    private static final int BRASS = 0xFFBA914F;
     private final InteractionHand hand;
 
-    public MultitoolRadialScreen(InteractionHand hand) {
-        super(Component.translatable("screen.overpressure.multitool.title"));
-        this.hand = hand;
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+    public MultitoolRadialScreen(DrillSettingsMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        hand = menu.hand;
+        imageWidth = CX * 2;
+        imageHeight = DrillSettingsMenu.INVENTORY_Y + 81;
     }
 
     @Override
     protected void init() {
-        ItemStack tool = Minecraft.getInstance().player == null
-                ? ItemStack.EMPTY : Minecraft.getInstance().player.getItemInHand(hand);
-        int initialSpeed = PneumaticMultitoolItem.speedSetting(tool);
-        int sliderWidth = 132;
-        int sliderY = Math.min(height / 2 + RADIUS + 8, height - 50);
+        super.init();
+        int initialSpeed = PneumaticMultitoolItem.speedSetting(menu.heldTool());
         addRenderableWidget(new AbstractSliderButton(
-                width / 2 - sliderWidth / 2,
-                sliderY,
-                sliderWidth,
-                26,
+                leftPos + CX - 80,
+                topPos + 120,
+                160,
+                24,
                 Component.translatable("screen.overpressure.multitool.speed", initialSpeed, "%"),
                 (initialSpeed - PneumaticMultitoolItem.MIN_SPEED_SETTING)
                         / (double) (PneumaticMultitoolItem.MAX_SPEED_SETTING
@@ -66,34 +67,16 @@ public class MultitoolRadialScreen extends Screen {
             public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
                 int x = getX();
                 int y = getY();
-                int right = x + width;
-                int bottom = y + height;
+                drawCenteredText(graphics, getMessage(), x + width / 2, y, TEXT_COLOR);
 
-                // Create-like brass frame, recessed face and corner rivets.
-                graphics.fill(x + 2, y + 3, right + 2, bottom + 3, 0x90000000);
-                graphics.fill(x, y, right, bottom, 0xFF4B351B);
-                graphics.fill(x + 1, y + 1, right - 1, bottom - 1, 0xFFB88A3B);
-                graphics.fill(x + 2, y + 2, right - 2, bottom - 2, 0xFF302A22);
-                graphics.fill(x + 3, y + 3, right - 3, y + 4, 0xFF5B5142);
-                int rivet = isHovered ? 0xFFFFD477 : 0xFFD6A64D;
-                graphics.fill(x + 4, y + 4, x + 6, y + 6, rivet);
-                graphics.fill(right - 6, y + 4, right - 4, y + 6, rivet);
-
-                graphics.drawCenteredString(Minecraft.getInstance().font, getMessage(),
-                        x + width / 2, y + 4, 0xFFF3E3BC);
-
-                int trackLeft = x + 9;
-                int trackRight = right - 9;
-                int trackY = bottom - 7;
+                int trackLeft = x + 5;
+                int trackRight = x + width - 5;
+                int trackY = y + 16;
                 int handleCenter = trackLeft + (int) Math.round(value * (trackRight - trackLeft));
-                graphics.fill(trackLeft - 1, trackY - 1, trackRight + 1, trackY + 4, 0xFF17130F);
                 graphics.fill(trackLeft, trackY, trackRight, trackY + 2, 0xFF6A5A43);
                 graphics.fill(trackLeft, trackY, handleCenter, trackY + 2, 0xFFE0AC4C);
-
-                graphics.fill(handleCenter - 4, trackY - 4, handleCenter + 5, trackY + 6, 0xFF3A2814);
                 graphics.fill(handleCenter - 3, trackY - 3, handleCenter + 4, trackY + 5,
-                        isHovered || isFocused() ? 0xFFF2C15C : 0xFFC99138);
-                graphics.fill(handleCenter - 2, trackY - 2, handleCenter + 3, trackY - 1, 0xFFFFDC85);
+                        isHoveredOrFocused() ? 0xFFF2C15C : 0xFFC99138);
             }
 
             private int selectedSpeed() {
@@ -105,60 +88,157 @@ public class MultitoolRadialScreen extends Screen {
     }
 
     @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(leftPos, topPos, 0);
+        int mx = mouseX - leftPos;
+        int my = mouseY - topPos;
+        int inventoryY = DrillSettingsMenu.INVENTORY_Y;
+        graphics.fill(CX - 87, inventoryY - 35, CX + 87, imageHeight, BRASS);
+        graphics.fill(CX - 86, inventoryY - 34, CX + 86, imageHeight - 1, 0xFF302A22);
+        graphics.fill(CX - 86, inventoryY - 6, CX + 86, imageHeight - 1, 0xFFD8C8AB);
+
+        disc(graphics, CX, CY, 55, 0xFF947140);
+        disc(graphics, CX, CY, 54, 0xFF302A22);
+        line(graphics, CX - 43, CY, CX + 43, CY);
+        for (Slot slot : menu.slots) {
+            if (menu.isUpgradeSlot(slot.index)) {
+                line(graphics, CX, CY, slot.x + 8, slot.y + 8);
+            }
+        }
+        drawBranches(graphics);
+        for (Slot slot : menu.slots) {
+            if (!slot.isActive()) continue;
+            if (slot.y >= inventoryY) {
+                graphics.fill(slot.x - 1, slot.y - 1, slot.x + 16, slot.y + 16, 0xFF8A765A);
+                graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xFFAE9B7E);
+            } else {
+                graphics.fill(slot.x - 2, slot.y - 2, slot.x + 18, slot.y + 18, BRASS);
+                graphics.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y + 17, 0xFF25211C);
+            }
+        }
+        ItemStack tool = menu.heldTool();
+        var selected = PneumaticMultitoolItem.selected(tool);
+        disc(graphics, CX, CY, 16, BRASS);
+        disc(graphics, CX, CY, 15, 0xFF423629);
+        graphics.renderItem(tool, CX - 8, CY - 8);
+        drawSlot(graphics, DRILL_X, SLOT_Y, ModBlocks.PNEUMATIC_DRILL_ATTACHMENT.toStack(), menu.hasDrill(),
+                selected == PneumaticMultitoolItem.Attachment.DRILL, inside(mx, my, DRILL_X, SLOT_Y));
+        drawSlot(graphics, SAW_X, SLOT_Y, ModBlocks.PNEUMATIC_CHAINSAW_ATTACHMENT.toStack(),
+                PneumaticMultitoolItem.isInstalled(tool, PneumaticMultitoolItem.Attachment.SAW),
+                selected == PneumaticMultitoolItem.Attachment.SAW, inside(mx, my, SAW_X, SLOT_Y));
+        graphics.pose().popPose();
+    }
+
+    private void drawBranches(GuiGraphics graphics) {
+        Slot filter = menu.moduleSlot(DrillModule.FILTERED_VACUUM);
+        Slot dock = menu.moduleSlot(DrillModule.CARGO_DOCK);
+        if (filter != null) {
+            int side = filter.x + 8 > CX ? 1 : -1;
+            int x = CX + side * 105;
+            int y = CY + (filter.y < CY ? -12 : 12);
+            drawBranchLink(graphics, filter, x, y);
+            disc(graphics, x, y, 44, 0xFF947140);
+            disc(graphics, x, y, 43, 0xFF302A22);
+            menu.positionBranch(0, x, y);
+            for (int i = 1; i < DrillSettingsMenu.CARGO_SLOT; i++) {
+                double angle = (i - 1) * Math.PI / 4;
+                menu.positionBranch(i, x + (int) Math.round(30 * Math.cos(angle)),
+                        y + (int) Math.round(30 * Math.sin(angle)));
+            }
+        }
+        if (dock != null) {
+            int side = dock.x + 8 < CX ? -1 : 1;
+            if (filter != null) side = filter.x + 8 > CX ? -1 : 1;
+            int x = CX + side * 77;
+            int y = dock.y + 8;
+            drawBranchLink(graphics, dock, x, y);
+            menu.positionBranch(DrillSettingsMenu.CARGO_SLOT, x, y);
+        }
+    }
+
+    private static void drawBranchLink(GuiGraphics graphics, Slot parent, int x, int y) {
+        int outerY = parent.y < CY ? CY - 55 : CY + 55;
+        int bendX = CX + (x < CX ? -48 : 48);
+        line(graphics, parent.x + 8, parent.y + 8, parent.x + 8, outerY);
+        line(graphics, parent.x + 8, outerY, bendX, outerY);
+        line(graphics, bendX, outerY, x, y);
+    }
+
+    private static void disc(GuiGraphics graphics, int x, int y, int radius, int color) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            int span = (int) Math.sqrt(radius * radius - dy * dy);
+            graphics.hLine(x - span, x + span, y + dy, color);
+        }
+    }
+
+    private static void line(GuiGraphics graphics, int x, int y, int endX, int endY) {
+        int steps = Math.max(Math.abs(endX - x), Math.abs(endY - y));
+        for (int i = 0; i < steps; i++) {
+            int px = x + (endX - x) * i / steps;
+            int py = y + (endY - y) * i / steps;
+            graphics.fill(px, py, px + 1, py + 1, BRASS);
+        }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        // The radial controls and inventory are identified by their icons.
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Draw the background once. Screen#render would invoke renderBackground again and
-        // place a second blur/menu layer over the radial menu.
-        renderBlurredBackground(partialTick);
-        graphics.fill(0, 0, width, height, 0x88000000);
-        int cx = width / 2;
-        int cy = height / 2;
-        drawDisc(graphics, cx, cy, RADIUS, 0xD01A1C20);
-        drawDisc(graphics, cx, cy, RADIUS - 3, 0xD02A2E33);
-
-        ItemStack tool = Minecraft.getInstance().player == null
-                ? ItemStack.EMPTY : Minecraft.getInstance().player.getItemInHand(hand);
-        boolean drill = PneumaticMultitoolItem.isInstalled(tool, PneumaticMultitoolItem.Attachment.DRILL);
-        boolean saw = PneumaticMultitoolItem.isInstalled(tool, PneumaticMultitoolItem.Attachment.SAW);
-        PneumaticMultitoolItem.Attachment selected = PneumaticMultitoolItem.selected(tool);
-
-        int drillX = cx - 54;
-        int sawX = cx + 30;
-        int slotY = cy - 12;
-        drawSlot(graphics, drillX, slotY, new ItemStack(ModBlocks.PNEUMATIC_DRILL_ATTACHMENT.get()),
-                drill, selected == PneumaticMultitoolItem.Attachment.DRILL, mouseX, mouseY);
-        drawSlot(graphics, sawX, slotY, new ItemStack(ModBlocks.PNEUMATIC_CHAINSAW_ATTACHMENT.get()),
-                saw, selected == PneumaticMultitoolItem.Attachment.SAW, mouseX, mouseY);
-
-        graphics.renderItem(tool, cx - 8, cy - 8);
-        graphics.drawCenteredString(font, title, cx, cy - RADIUS - 18, 0xFFFFFF);
-        graphics.drawCenteredString(font, Component.translatable("screen.overpressure.multitool.drill"),
-                drillX + SLOT_SIZE / 2, slotY + SLOT_SIZE + 6, drill ? 0xE9C46A : 0xA0A0A0);
-        graphics.drawCenteredString(font, Component.translatable("screen.overpressure.multitool.saw"),
-                sawX + SLOT_SIZE / 2, slotY + SLOT_SIZE + 6, saw ? 0xE9C46A : 0xA0A0A0);
-        graphics.drawCenteredString(font, Component.translatable("screen.overpressure.multitool.hint")
-                .withStyle(ChatFormatting.GRAY), cx, Math.min(cy + RADIUS + 42, height - 12), 0xA0A0A0);
-        for (Renderable renderable : renderables) {
-            renderable.render(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+        int x = mouseX - leftPos;
+        int y = mouseY - topPos;
+        String key = null;
+        if (inside(x, y, DRILL_X, SLOT_Y)) {
+            key = "multitool.drill";
+        } else if (inside(x, y, SAW_X, SLOT_Y)) {
+            key = "multitool.saw";
+        } else if (inside(x, y, CX - 12, SLOT_Y)) {
+            key = "multitool.hint";
+        } else if (hoveredSlot != null && !hoveredSlot.hasItem()) {
+            int index = hoveredSlot.index;
+            if (index < DrillSettingsMenu.CARGO_SLOT) key = "drill_settings.filter_tip";
+            else if (index == DrillSettingsMenu.CARGO_SLOT) key = "drill_settings.cargo_tip";
+            else if (menu.isUpgradeSlot(index)) key = "drill_settings.upgrade_tip";
+        }
+        if (key != null) {
+            graphics.renderTooltip(font, Component.translatable("screen.overpressure." + key), mouseX, mouseY);
         }
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            int cx = width / 2;
-            int cy = height / 2;
-            if (inside(mouseX, mouseY, cx - 54, cy - 12)) {
+        if (button == 0 && menu.getCarried().isEmpty()) {
+            int x = leftPos;
+            int y = topPos + SLOT_Y;
+            if (inside(mouseX, mouseY, x + CX - 12, y)) {
+                PacketDistributor.sendToServer(new MultitoolActionPayload(hand, MultitoolActionPayload.Action.CYCLE));
+                return true;
+            }
+            if (inside(mouseX, mouseY, x + DRILL_X, y)) {
                 PacketDistributor.sendToServer(new MultitoolActionPayload(
                         hand, MultitoolActionPayload.Action.TOGGLE_DRILL));
                 return true;
             }
-            if (inside(mouseX, mouseY, cx + 30, cy - 12)) {
+            if (inside(mouseX, mouseY, x + SAW_X, y)) {
                 PacketDistributor.sendToServer(new MultitoolActionPayload(
                         hand, MultitoolActionPayload.Action.TOGGLE_SAW));
                 return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (isDragging() && getFocused() instanceof AbstractSliderButton slider) {
+            return slider.mouseDragged(x, y, button, dx, dy);
+        }
+        return super.mouseDragged(x, y, button, dx, dy);
     }
 
     @Override
@@ -171,28 +251,22 @@ public class MultitoolRadialScreen extends Screen {
     }
 
     private void drawSlot(GuiGraphics graphics, int x, int y, ItemStack stack, boolean installed,
-                          boolean selected, int mouseX, int mouseY) {
-        int color = selected ? 0xFFE9C46A : installed ? 0xFF9B7A38 : 0xFF555A60;
-        graphics.fill(x - 2, y - 2, x + SLOT_SIZE + 2, y + SLOT_SIZE + 2, color);
-        graphics.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, installed ? 0xFF34383D : 0xFF202328);
+                          boolean selected, boolean hovered) {
+        int color = selected || hovered ? 0xFFE9C46A : installed ? 0xFF9B7A38 : 0xFF6A5A43;
+        graphics.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, color);
+        graphics.fill(x + 1, y + 1, x + SLOT_SIZE - 1, y + SLOT_SIZE - 1, 0xFF25211C);
         graphics.renderItem(stack, x + 4, y + 4);
         if (!installed) {
-            graphics.fill(x + 3, y + 3, x + SLOT_SIZE - 3, y + SLOT_SIZE - 3, 0x70303030);
-        }
-        if (inside(mouseX, mouseY, x, y)) {
-            graphics.renderTooltip(font, stack, mouseX, mouseY);
+            graphics.fill(x + 4, y + 4, x + SLOT_SIZE - 4, y + SLOT_SIZE - 4, 0x7025211C);
         }
     }
 
     private static boolean inside(double mouseX, double mouseY, int x, int y) {
-        return mouseX >= x - 2 && mouseX < x + SLOT_SIZE + 2
-                && mouseY >= y - 2 && mouseY < y + SLOT_SIZE + 2;
+        return mouseX >= x && mouseX < x + SLOT_SIZE
+                && mouseY >= y && mouseY < y + SLOT_SIZE;
     }
 
-    private static void drawDisc(GuiGraphics graphics, int cx, int cy, int radius, int color) {
-        for (int dy = -radius; dy <= radius; dy++) {
-            int halfWidth = (int) Math.sqrt(radius * radius - dy * dy);
-            graphics.fill(cx - halfWidth, cy + dy, cx + halfWidth + 1, cy + dy + 1, color);
-        }
+    private void drawCenteredText(GuiGraphics graphics, Component text, int x, int y, int color) {
+        graphics.drawString(font, text, x - font.width(text) / 2, y, color, false);
     }
 }

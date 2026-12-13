@@ -1,15 +1,25 @@
 {
 	"parent": "overpressure:item/pneumatic_multitool_core_base",
 	"loader": "neoforge:composite",
+	"display": {
+		"gui": {"rotation": [30, 225, 0], "translation": [2.7, -0.4, 0], "scale": [0.64, 0.64, 0.64]}
+	},
 	"children": {
 		"core": {"parent": "overpressure:item/pneumatic_multitool_core_base"},
 		"attachment": {
-			"parent": "overpressure:item/pneumatic_drill_attachment",
+			"parent": "overpressure:item/drill_fixed",
+			"transform": {
+				"rotation": [0, 180, 0],
+				"origin": [0.5, 0.5, 0.9]
+			}
+		},
+		"moving": {
+			"parent": "overpressure:item/drill_moving",
 			"transform": {
 				"rotation": [0, 180, 0],
 				"origin": [0.5, 0.5, 0.9]
 			}
 		}
 	},
-	"item_render_order": ["core", "attachment"]
+	"item_render_order": ["core", "attachment", "moving"]
 }

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "overpressure:iron_multitool_core"
+  },
+  "addition": {
+    "item": "overpressure:gold_core_upgrade"
+  },
+  "result": {
+    "id": "overpressure:pneumatic_multitool_core"
+  }
+}

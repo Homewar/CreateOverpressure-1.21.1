@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "BMB",
+    " H "
+  ],
+  "key": {
+    "G": {
+      "item": "create:golden_sheet"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "H": {
+      "item": "overpressure:flexible_hose"
+    }
+  },
+  "result": {
+    "id": "overpressure:gold_core_upgrade",
+    "count": 1
+  }
+}

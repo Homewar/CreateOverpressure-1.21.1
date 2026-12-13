@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LightBlock;
+import net.minecraft.world.phys.Vec3;
 
 /** A visual, non-colliding relay for the multitool pneumatic network. */
 public class OxygenPillarEntity extends Entity {
@@ -48,6 +49,10 @@ public class OxygenPillarEntity extends Entity {
 
     public Direction mountFace() {
         return entityData.get(MOUNT_FACE);
+    }
+
+    Vec3 networkCenter() {
+        return position().add(0.0, 0.5, 0.0);
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {

@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Comparator;
 
 import com.hwmods.overpressure.math.CubicBezier;
 import com.simibubi.create.content.equipment.armor.BacktankItem;
@@ -101,16 +100,17 @@ public final class PneumaticMultitoolCableRenderer {
                     ? player.getMainHandItem() : player.getOffhandItem();
             boolean hasTool = PneumaticMultitoolItem.from(tool) != null
                     && PneumaticMultitoolItem.selected(tool) != PneumaticMultitoolItem.Attachment.NONE;
+            int toolRange = hasTool ? PneumaticMultitoolItem.from(tool).tier().range() : CONNECTOR_RADIUS;
             ToolConnection toolPort = hasTool ? toolConnection(player, tool, partialTick, event) : null;
             if (BacktankItem.getWornBy(player) != null && (hasTool || OxygenPillarBreathing.canUsePillarAir(player))) {
-                rendered |= renderBacktankHoses(player, toolPort, network, partialTick, camera, poseStack, buffer);
+                rendered |= renderBacktankHoses(player, toolPort, toolRange, partialTick, camera, poseStack, buffer);
                 continue;
             }
             if (toolPort == null) {
                 continue;
             }
-            NetworkNode end = network.stream().min(Comparator.comparingDouble(p -> p.position.distanceToSqr(toolPort.position()))).orElse(null);
-            if (end != null && end.position.distanceToSqr(toolPort.position()) <= CONNECTOR_RADIUS * CONNECTOR_RADIUS) {
+            NetworkNode end = sourceNode(findSupply(player, toolRange, true));
+            if (end != null) {
                 renderNetworkCable(end.portTowards(toolPort.position()), toolPort, camera, poseStack, buffer);
                 rendered = true;
             }
@@ -201,28 +201,10 @@ public final class PneumaticMultitoolCableRenderer {
         return new ToolConnection(camera.add(point.x, point.y, point.z), new Vec3(normal.x, normal.y, normal.z).normalize());
     }
 
-    private static boolean renderBacktankHoses(Player player, ToolConnection toolPort, List<NetworkNode> network,
+    private static boolean renderBacktankHoses(Player player, ToolConnection toolPort, int toolRange,
             float partialTick, Vec3 camera,
             PoseStack poseStack, VertexConsumer buffer) {
-        long tick = player.level().getGameTime();
-        CachedPillarSupply cached = DIVING_SUPPLIES.get(player);
-        if (cached == null || cached.tick() != tick) {
-            cached = new CachedPillarSupply(tick, PneumaticAirNetwork.findPillarSupply(player.level(), player.position()));
-            DIVING_SUPPLIES.put(player, cached);
-        }
-        var supply = cached.supply();
-        NetworkNode source = null;
-        if (supply != null && supply.entryPillar().isAlive() && supply.connector().getItemSpeed() > 0.0F) {
-            source = NetworkNode.forPillar(supply.entryPillar());
-        } else if (toolPort != null) {
-            source = network.stream()
-                    .filter(node -> node.mountFace() == null
-                            && node.position().distanceToSqr(player.position()) <= CONNECTOR_RADIUS * CONNECTOR_RADIUS
-                            && player.level().getBlockEntity(BlockPos.containing(node.position()))
-                                    instanceof PneumaticConnectorBlockEntity connector && connector.getItemSpeed() > 0.0F)
-                    .min(Comparator.comparingDouble(node -> node.position().distanceToSqr(player.position())))
-                    .orElse(null);
-        }
+        NetworkNode source = sourceNode(findSupply(player, toolRange, toolPort != null));
         if (source == null && (toolPort == null || !BacktankUtil.hasAirRemaining(player.getItemBySlot(BacktankItem.SLOT)))) {
             return false;
         }
@@ -234,6 +216,28 @@ public final class PneumaticMultitoolCableRenderer {
             renderNetworkCable(tank.outletTowards(toolPort.position()), toolPort, camera, poseStack, buffer);
         }
         return true;
+    }
+
+    private static PneumaticAirNetwork.Supply findSupply(Player player, int range, boolean tool) {
+        long tick = player.level().getGameTime();
+        CachedPillarSupply cached = DIVING_SUPPLIES.get(player);
+        if (cached == null || cached.tick() != tick || cached.range() != range || cached.tool() != tool) {
+            var supply = tool ? PneumaticAirNetwork.findToolSupply(player.level(), player.position(), range)
+                    : PneumaticAirNetwork.findPillarSupply(player.level(), player.position());
+            cached = new CachedPillarSupply(tick, range, tool, supply);
+            DIVING_SUPPLIES.put(player, cached);
+        }
+        return cached.supply();
+    }
+
+    private static NetworkNode sourceNode(PneumaticAirNetwork.Supply supply) {
+        if (supply == null || supply.connector().isRemoved() || supply.connector().getItemSpeed() <= 0.0F) {
+            return null;
+        }
+        if (supply.entryPillar() != null) {
+            return supply.entryPillar().isAlive() ? NetworkNode.forPillar(supply.entryPillar()) : null;
+        }
+        return new NetworkNode(Vec3.atCenterOf(supply.connector().getBlockPos()), null);
     }
 
     private static BacktankPorts backtankConnections(Player player, float partialTick) {
@@ -495,7 +499,7 @@ public final class PneumaticMultitoolCableRenderer {
 
     private record NetworkNode(Vec3 position, Direction mountFace) {
         static NetworkNode forPillar(OxygenPillarEntity pillar) {
-            return new NetworkNode(pillar.position().add(0.0D, 0.5D, 0.0D), pillar.mountFace());
+            return new NetworkNode(pillar.networkCenter(), pillar.mountFace());
         }
 
         ToolConnection portTowards(Vec3 target) {
@@ -520,7 +524,7 @@ public final class PneumaticMultitoolCableRenderer {
         return new Vec3(result.x, result.y, result.z);
     }
 
-    private record CachedPillarSupply(long tick, PneumaticAirNetwork.Supply supply) {}
+    private record CachedPillarSupply(long tick, int range, boolean tool, PneumaticAirNetwork.Supply supply) {}
 
     private record CapturedToolPort(Vec3 position, Vec3 outward, long capturedAtNanos) {
     }

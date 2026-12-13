@@ -15,7 +15,8 @@
     "CurveBlockPlacementMixin",
     "SectionPlacementCollisionMixin",
     "MultitoolDestroyProgressMixin",
-    "MultitoolServerMiningMixin"
+    "MultitoolServerMiningMixin",
+    "TreeCutterTreeAccessor"
   ],
   "client": [
     "SectionPickItemMixin",
@@ -25,7 +26,8 @@
     "GrindRailHeldItemMixin",
     "MultitoolPortCaptureMixin",
     "BacktankPortCaptureMixin",
-    "MultitoolClientMiningMixin"
+    "MultitoolClientMiningMixin",
+    "MultitoolSawAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

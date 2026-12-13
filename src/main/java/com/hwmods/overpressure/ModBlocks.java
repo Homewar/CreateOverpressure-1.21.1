@@ -37,6 +37,9 @@ public class ModBlocks {
     public static final DeferredBlock<LightBlock> OXYGEN_PILLAR_LIGHT = BLOCKS.register("oxygen_pillar_light",
             () -> new LightBlock(BlockBehaviour.Properties.of().noCollission().noLootTable()
                     .replaceable().lightLevel(LightBlock.LIGHT_EMISSION)));
+    public static final DeferredBlock<DrillLightBlock> DRILL_LIGHT = BLOCKS.register("drill_light",
+            () -> new DrillLightBlock(BlockBehaviour.Properties.of().noCollission().noLootTable()
+                    .replaceable().lightLevel(LightBlock.LIGHT_EMISSION)));
     public static final DeferredBlock<PneumaticConnectionBlock> PNEUMATIC_CONNECTION = BLOCKS.register("pneumatic_connection", () -> new PneumaticConnectionBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.3f).sound(SoundType.AMETHYST).noOcclusion()));
     public static final DeferredBlock<ItemPumpBlock> ITEM_PUMP = BLOCKS.register("item_pump", () -> new ItemPumpBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.6f).sound(SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<ItemPumpBlock> CREATIVE_ITEM_PUMP = BLOCKS.register("creative_item_pump", () -> new ItemPumpBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.6f).sound(SoundType.METAL).noOcclusion()));
@@ -63,9 +66,27 @@ public class ModBlocks {
     public static final DeferredItem<Item> GRIND_RAIL_ITEM = ITEMS.register("grind_rail", () -> new GrindRailBlockItem(GRIND_RAIL.get(), new Item.Properties()));
     public static final DeferredItem<Item> GRIND_RAIL_SUPPORT_ITEM = ITEMS.register("grind_rail_support", () -> new BlockItem(GRIND_RAIL_SUPPORT.get(), new Item.Properties()));
     public static final DeferredItem<PneumaticMultitoolItem> PNEUMATIC_MULTITOOL_CORE = ITEMS.register(
-            "pneumatic_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties()));
+            "pneumatic_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties(), MultitoolTier.GOLD));
+    public static final DeferredItem<PneumaticMultitoolItem> COPPER_MULTITOOL_CORE = ITEMS.register(
+            "copper_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties(), MultitoolTier.COPPER));
+    public static final DeferredItem<PneumaticMultitoolItem> IRON_MULTITOOL_CORE = ITEMS.register(
+            "iron_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties(), MultitoolTier.IRON));
+    public static final DeferredItem<PneumaticMultitoolItem> DIAMOND_MULTITOOL_CORE = ITEMS.register(
+            "diamond_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties(), MultitoolTier.DIAMOND));
+    public static final DeferredItem<PneumaticMultitoolItem> NETHERITE_MULTITOOL_CORE = ITEMS.register(
+            "netherite_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties().fireResistant(), MultitoolTier.NETHERITE));
     public static final DeferredItem<Item> PNEUMATIC_DRILL_ATTACHMENT = ITEMS.register("pneumatic_drill_attachment", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PNEUMATIC_CHAINSAW_ATTACHMENT = ITEMS.register("pneumatic_chainsaw_attachment", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DRILL_HEADLAMP = ITEMS.register("drill_headlamp", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DRILL_VACUUM = ITEMS.register("drill_vacuum", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DRILL_FILTERED_VACUUM = ITEMS.register("drill_filtered_vacuum", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DRILL_CARGO_DOCK = ITEMS.register("drill_cargo_dock", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> IRON_CORE_UPGRADE = ITEMS.register("iron_core_upgrade", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> GOLD_CORE_UPGRADE = ITEMS.register("gold_core_upgrade", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DIAMOND_CORE_UPGRADE = ITEMS.register("diamond_core_upgrade", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> NETHERITE_CORE_UPGRADE = ITEMS.register("netherite_core_upgrade", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> FLEXIBLE_HOSE = ITEMS.register("flexible_hose", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DRILL_ADVANCED_RECEIVER = ITEMS.register("drill_advanced_receiver", () -> new Item(new Item.Properties()));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> OVERPRESSURE_TAB = CREATIVE_MODE_TABS.register(
             "overpressure",
             () -> CreativeModeTab.builder()
@@ -87,9 +108,23 @@ public class ModBlocks {
                         output.accept(CAPSULE_PORT_ITEM.get());
                         output.accept(GRIND_RAIL_ITEM.get());
                         output.accept(GRIND_RAIL_SUPPORT_ITEM.get());
+                        output.accept(COPPER_MULTITOOL_CORE.get());
+                        output.accept(IRON_MULTITOOL_CORE.get());
                         output.accept(PNEUMATIC_MULTITOOL_CORE.get());
+                        output.accept(DIAMOND_MULTITOOL_CORE.get());
+                        output.accept(NETHERITE_MULTITOOL_CORE.get());
                         output.accept(PNEUMATIC_DRILL_ATTACHMENT.get());
                         output.accept(PNEUMATIC_CHAINSAW_ATTACHMENT.get());
+                        output.accept(DRILL_HEADLAMP.get());
+                        output.accept(DRILL_VACUUM.get());
+                        output.accept(DRILL_FILTERED_VACUUM.get());
+                        output.accept(DRILL_CARGO_DOCK.get());
+                        output.accept(IRON_CORE_UPGRADE.get());
+                        output.accept(GOLD_CORE_UPGRADE.get());
+                        output.accept(DIAMOND_CORE_UPGRADE.get());
+                        output.accept(NETHERITE_CORE_UPGRADE.get());
+                        output.accept(FLEXIBLE_HOSE.get());
+                        output.accept(DRILL_ADVANCED_RECEIVER.get());
                     })
                     .build()
     );

@@ -27,8 +27,12 @@ public record MultitoolActionPayload(InteractionHand hand, Action action) implem
                     buffer.readEnum(Action.class)));
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
+        event.registrar("3").playToServer(TYPE, CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            if (player.containerMenu instanceof DrillSettingsMenu menu
+                    && (menu.hand != payload.hand || !menu.stillValid(player) || !menu.getCarried().isEmpty())) {
                 return;
             }
             switch (payload.action) {
@@ -38,7 +42,24 @@ public record MultitoolActionPayload(InteractionHand hand, Action action) implem
                 case TOGGLE_SAW -> PneumaticMultitoolItem.toggle(
                         player, payload.hand, PneumaticMultitoolItem.Attachment.SAW);
             }
+            if (payload.action == Action.TOGGLE_DRILL && player.containerMenu instanceof DrillSettingsMenu menu) {
+                menu.loadDrill(player);
+            }
         }));
+    }
+
+    static void openSettings(ServerPlayer player, InteractionHand hand) {
+        var tool = player.getItemInHand(hand);
+        var item = PneumaticMultitoolItem.from(tool);
+        if (item == null) {
+            return;
+        }
+        player.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                (id, inventory, owner) -> new DrillSettingsMenu(id, inventory, hand, item.tier().slots()),
+                net.minecraft.network.chat.Component.translatable("screen.overpressure.multitool.title")), buffer -> {
+            buffer.writeEnum(hand);
+            buffer.writeVarInt(item.tier().slots());
+        });
     }
 
     @Override

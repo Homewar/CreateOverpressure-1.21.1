@@ -1,5 +1,6 @@
 package com.hwmods.overpressure;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -7,9 +8,14 @@ import com.simibubi.create.content.equipment.armor.BacktankUtil;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
@@ -24,14 +30,25 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** An unbreakable pneumatic tool whose mining type is supplied by installed attachments. */
 public class PneumaticMultitoolItem extends Item {
+    static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Overpressure.MODID);
+    private static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> DRILL_UPGRADES =
+            COMPONENTS.registerComponentType("drill_upgrades", builder -> builder
+                    .persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
     private static final String DATA_ROOT = "OverpressureMultitool";
     private static final String DRILL_INSTALLED = "DrillInstalled";
+    private static final String LEGACY_DRILL_MODULES = "DrillModules";
+    private static final String DRILL_SETTINGS = "DrillSettings";
+    private static final String CARGO = "Cargo";
+    static final int FILTER_SLOTS = 9;
     private static final String SAW_INSTALLED = "SawInstalled";
     private static final String SELECTED = "Selected";
     private static final String CONNECTOR_SPEED = "ConnectorSpeed";
@@ -54,8 +71,15 @@ public class PneumaticMultitoolItem extends Item {
     public static final int MAX_SPEED_SETTING = 100;
     private static final int BACKTANK_BLOCKS_AT_MAX_SPEED = 64;
 
-    public PneumaticMultitoolItem(Properties properties) {
+    private final MultitoolTier tier;
+
+    public PneumaticMultitoolItem(Properties properties, MultitoolTier tier) {
         super(properties.stacksTo(1).setNoRepair());
+        this.tier = tier;
+    }
+
+    public MultitoolTier tier() {
+        return tier;
     }
 
     public enum Attachment {
@@ -143,11 +167,9 @@ public class PneumaticMultitoolItem extends Item {
         }
         if (isInstalled(tool, attachment)) {
             boolean wasSelected = selected(tool) == attachment;
-            setInstalled(tool, attachment, false);
             ItemStack returned = new ItemStack(itemFor(attachment));
-            if (!player.getInventory().add(returned)) {
-                player.drop(returned, false);
-            }
+            setInstalled(tool, attachment, false);
+            returnToPlayer(player, returned);
             if (wasSelected) {
                 setSelected(tool, firstInstalled(tool));
             }
@@ -160,6 +182,9 @@ public class PneumaticMultitoolItem extends Item {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack candidate = inventory.getItem(slot);
             if (candidate.is(attachmentItem)) {
+                if (attachment == Attachment.DRILL) {
+                    migrateLegacyAttachment(player, candidate, tool);
+                }
                 candidate.shrink(1);
                 setInstalled(tool, attachment, true);
                 if (!hadSelectedAttachment) {
@@ -171,6 +196,150 @@ public class PneumaticMultitoolItem extends Item {
         player.displayClientMessage(Component.translatable("message.overpressure.multitool.missing_attachment"), true);
     }
 
+    public static boolean hasDrillModule(ItemStack stack, DrillModule module) {
+        if (from(stack) == null) {
+            return false;
+        }
+        ItemContainerContents upgrades = stack.get(DRILL_UPGRADES.get());
+        if (upgrades == null) {
+            return (data(stack).getInt(LEGACY_DRILL_MODULES) & module.bit()) != 0;
+        }
+        for (ItemStack upgrade : upgrades.nonEmptyItems()) {
+            if (upgrade.is(module.item())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static int moduleCount(ItemStack stack) {
+        return (int) drillUpgrades(stack).nonEmptyStream().count();
+    }
+
+    public static boolean hasActiveDrillModule(ItemStack stack, DrillModule module) {
+        return hasDrillModule(stack, module);
+    }
+
+    static ItemContainerContents drillUpgrades(ItemStack stack) {
+        ItemContainerContents upgrades = stack.get(DRILL_UPGRADES.get());
+        if (upgrades != null) {
+            return upgrades;
+        }
+        int legacy = data(stack).getInt(LEGACY_DRILL_MODULES);
+        if (legacy == 0) {
+            return ItemContainerContents.EMPTY;
+        }
+        var items = new ArrayList<ItemStack>();
+        for (DrillModule module : DrillModule.values()) {
+            if ((legacy & module.bit()) != 0) {
+                items.add(new ItemStack(module.item()));
+            }
+        }
+        return ItemContainerContents.fromItems(items);
+    }
+
+    static void setDrillUpgrades(ItemStack stack, ItemContainerContents upgrades) {
+        if (data(stack).contains(LEGACY_DRILL_MODULES)) {
+            updateData(stack, tag -> tag.remove(LEGACY_DRILL_MODULES));
+        }
+        if (upgrades.getSlots() == 0) {
+            stack.remove(DRILL_UPGRADES.get());
+        } else {
+            stack.set(DRILL_UPGRADES.get(), upgrades);
+        }
+    }
+
+    static void returnToPlayer(Player player, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        player.getInventory().add(stack);
+        if (!stack.isEmpty()) {
+            player.drop(stack, false);
+        }
+    }
+
+    // Older versions stored modules and cargo on detached drill heads.
+    private static void migrateLegacyAttachment(ServerPlayer player, ItemStack source, ItemStack target) {
+        ItemContainerContents upgrades = drillUpgrades(source);
+        CompoundTag settings = data(source).getCompound(DRILL_SETTINGS);
+        if (upgrades.getSlots() == 0 && settings.isEmpty()) {
+            return;
+        }
+        int capacity = from(target).tier().slots();
+        if (moduleCount(target) > 0 || !data(target).getCompound(DRILL_SETTINGS).isEmpty()
+                || moduleCount(source) > capacity) {
+            for (ItemStack upgrade : upgrades.nonEmptyItemsCopy()) {
+                returnToPlayer(player, upgrade);
+            }
+            returnToPlayer(player, cargo(source, player.registryAccess()));
+            return;
+        }
+        if (upgrades.getSlots() > capacity) {
+            upgrades = ItemContainerContents.fromItems(upgrades.nonEmptyStream().toList());
+        }
+        setDrillUpgrades(target, upgrades);
+        if (!settings.isEmpty()) {
+            updateData(target, tag -> tag.put(DRILL_SETTINGS, settings));
+        }
+    }
+
+    static ItemStack filterSample(ItemStack tool, int index) {
+        var id = ResourceLocation.tryParse(data(tool).getCompound(DRILL_SETTINGS).getString("Filter" + index));
+        return id == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(id).map(Item::getDefaultInstance).orElse(ItemStack.EMPTY);
+    }
+
+    static void setFilterSample(ItemStack tool, int index, ItemStack sample) {
+        updateDrillSettings(tool, settings -> {
+            String key = "Filter" + index;
+            if (sample.isEmpty()) {
+                settings.remove(key);
+            } else {
+                settings.putString(key, BuiltInRegistries.ITEM.getKey(sample.getItem()).toString());
+            }
+        });
+    }
+
+    static boolean filterMatches(ItemStack tool, ItemStack stack) {
+        CompoundTag settings = data(tool).getCompound(DRILL_SETTINGS);
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        boolean configured = false;
+        for (int i = 0; i < FILTER_SLOTS; i++) {
+            String entry = settings.getString("Filter" + i);
+            if (entry.equals(id)) {
+                return true;
+            }
+            configured |= !entry.isEmpty();
+        }
+        return !configured;
+    }
+
+    static ItemStack cargo(ItemStack tool, HolderLookup.Provider registries) {
+        return ItemStack.parseOptional(registries, data(tool).getCompound(DRILL_SETTINGS).getCompound(CARGO));
+    }
+
+    static void setCargo(ItemStack tool, ItemStack storage, HolderLookup.Provider registries) {
+        updateDrillSettings(tool, settings -> {
+            if (storage.isEmpty()) {
+                settings.remove(CARGO);
+            } else {
+                settings.put(CARGO, storage.save(registries));
+            }
+        });
+    }
+
+    private static void updateDrillSettings(ItemStack stack, java.util.function.Consumer<CompoundTag> update) {
+        updateData(stack, tag -> {
+            CompoundTag settings = tag.getCompound(DRILL_SETTINGS);
+            update.accept(settings);
+            if (settings.isEmpty()) {
+                tag.remove(DRILL_SETTINGS);
+            } else {
+                tag.put(DRILL_SETTINGS, settings);
+            }
+        });
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -178,7 +347,7 @@ public class PneumaticMultitoolItem extends Item {
             return InteractionResultHolder.pass(stack);
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            PacketDistributor.sendToPlayer(serverPlayer, new MultitoolOpenPayload(hand));
+            MultitoolActionPayload.openSettings(serverPlayer, hand);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -228,11 +397,15 @@ public class PneumaticMultitoolItem extends Item {
         return !data(stack).getBoolean(POWERED) ? 1.0F : configuredDestroySpeed(stack);
     }
 
-    public static float limitDestroyProgress(ItemStack stack, BlockState state, float progress) {
+    public static float limitDestroyProgress(ItemStack stack, BlockState state,
+            net.minecraft.world.level.BlockGetter level, BlockPos pos, float progress) {
         CompoundTag power = data(stack);
         Attachment attachment = selected(stack);
         if (attachment == Attachment.NONE || !power.getBoolean(POWERED)) {
             return 0.0F;
+        }
+        if (attachment == Attachment.SAW && state.is(BlockTags.LOGS)) {
+            return Math.min(progress, speedSetting(stack) / 4_000.0F) / SawTreeFelling.trunkWidth(level, pos, state);
         }
         float limit = MAX_BREAK_PROGRESS_PER_TICK;
         if (supports(attachment, state)) {
@@ -253,7 +426,8 @@ public class PneumaticMultitoolItem extends Item {
 
     @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
-        if (!level.isClientSide && miner instanceof Player player && supports(selected(stack), state)) {
+        if (!level.isClientSide && miner instanceof Player player && supports(selected(stack), state)
+                && !SawTreeFelling.isFelling(player)) {
             consumeMiningPower(stack, player);
         }
         return selected(stack) != Attachment.NONE;
@@ -281,7 +455,8 @@ public class PneumaticMultitoolItem extends Item {
 
     public static void updateHeldPower(ItemStack stack, Player player) {
         Level level = player.level();
-        PneumaticConnectorBlockEntity connector = PneumaticAirNetwork.findConnector(level, player.position());
+        PneumaticAirNetwork.Supply supply = PneumaticAirNetwork.findToolSupply(level, player.position(), from(stack).tier().range());
+        PneumaticConnectorBlockEntity connector = supply == null ? null : supply.connector();
         if (!level.isClientSide && connector != null && selected(stack) != Attachment.NONE) {
             connector.requestToolLoad();
         }
@@ -315,7 +490,8 @@ public class PneumaticMultitoolItem extends Item {
         tooltip.add(Component.translatable("tooltip.overpressure.multitool.active", Component.translatable(
                 "message.overpressure.multitool.selected." + active.id)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.overpressure.multitool.controls").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("tooltip.overpressure.multitool.connector_range").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.overpressure.multitool.tier_limits", moduleCount(stack),
+                tier.slots(), tier.range()).withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.overpressure.multitool.tube_speed").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable(
                 "tooltip.overpressure.multitool.current_speed",
@@ -338,9 +514,9 @@ public class PneumaticMultitoolItem extends Item {
         };
     }
 
-    private static float connectorSpeed(Player player) {
-        PneumaticConnectorBlockEntity connector = PneumaticAirNetwork.findConnector(player.level(), player.position());
-        return connector == null ? 0.0F : connector.getItemSpeed();
+    private static float connectorSpeed(ItemStack stack, Player player) {
+        PneumaticAirNetwork.Supply supply = PneumaticAirNetwork.findToolSupply(player.level(), player.position(), from(stack).tier().range());
+        return supply == null ? 0.0F : supply.connector().getItemSpeed();
     }
 
     private static float cachedConnectorSpeed(ItemStack stack) {
@@ -352,7 +528,7 @@ public class PneumaticMultitoolItem extends Item {
     private static boolean hasMiningPower(ItemStack stack, Player player) {
         return reserveBlocks(stack) > 0
                 || hasEnoughBacktankAir(stack, player)
-                || connectorSpeed(player) > 0.0F;
+                || connectorSpeed(stack, player) > 0.0F;
     }
 
     private static boolean hasEnoughBacktankAir(ItemStack stack, LivingEntity miner) {
@@ -388,7 +564,8 @@ public class PneumaticMultitoolItem extends Item {
         float tubeSpeedFactor = Math.clamp(cachedConnectorSpeed(stack) / TUBE_SPEED_AT_128_RPM,
                 1.0F / BACKTANK_REFERENCE_DESTROY_SPEED, 1.0F);
         float selectedSpeedFactor = speedSetting(stack) / 100.0F;
-        return Math.max(1, Math.round(maxBacktankCost * tubeSpeedFactor * selectedSpeedFactor));
+        float receiverFactor = hasActiveDrillModule(stack, DrillModule.RECEIVER) ? 0.5F : 1.0F;
+        return Math.max(1, Math.round(maxBacktankCost * tubeSpeedFactor * selectedSpeedFactor * receiverFactor));
     }
 
     private static void consumeMiningPower(ItemStack stack, Player player) {
@@ -396,7 +573,7 @@ public class PneumaticMultitoolItem extends Item {
             return;
         }
 
-        float detectedSpeed = connectorSpeed(player);
+        float detectedSpeed = connectorSpeed(stack, player);
         if (detectedSpeed > 0.0F) {
             updateData(stack, tag -> {
                 tag.putBoolean(IN_CONNECTOR_RANGE, true);

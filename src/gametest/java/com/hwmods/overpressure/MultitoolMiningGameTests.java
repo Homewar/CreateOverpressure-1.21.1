@@ -1,5 +1,8 @@
 package com.hwmods.overpressure;
 
+import java.util.UUID;
+
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -10,12 +13,78 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(Overpressure.MODID)
 @PrefixGameTestTemplate(false)
 public class MultitoolMiningGameTests {
+    @GameTest(template = "routing_empty")
+    public static void sawFellsTreeAfterSlowCut(GameTestHelper helper) {
+        BlockPos base = new BlockPos(10, 5, 10);
+        BlockPos beam = base.east(4);
+        BlockPos thickBase = base.south(8);
+        for (int height = 0; height < 4; height++) {
+            helper.setBlock(base.above(height), Blocks.OAK_LOG);
+        }
+        helper.setBlock(base.above(4), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1));
+        helper.setBlock(base.above(3).west(), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1));
+        helper.setBlock(beam, Blocks.OAK_LOG);
+        helper.setBlock(beam.above(), Blocks.OAK_LOG);
+        helper.setBlock(beam.above(2), Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        for (int x = 0; x < 2; x++) {
+            for (int z = 0; z < 2; z++) {
+                for (int y = 0; y < 4; y++) {
+                    helper.setBlock(thickBase.offset(x, y, z), Blocks.SPRUCE_LOG);
+                }
+                helper.setBlock(thickBase.offset(x, 4, z),
+                        Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1));
+            }
+        }
+
+        var level = helper.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SawTest"));
+        var tool = ModBlocks.PNEUMATIC_MULTITOOL_CORE.toStack();
+        CustomData.update(DataComponents.CUSTOM_DATA, tool, root -> {
+            CompoundTag data = new CompoundTag();
+            data.putBoolean("SawInstalled", true);
+            data.putBoolean("Powered", true);
+            data.putBoolean("InConnectorRange", true);
+            data.putFloat("ConnectorSpeed", 20.0F);
+            data.putInt("ReserveBlocks", 4);
+            root.put("OverpressureMultitool", data);
+        });
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        player.setOnGround(true);
+        var cut = helper.absolutePos(base);
+        float progress = level.getBlockState(cut).getDestroyProgress(player, level, cut);
+        helper.assertTrue(progress == 1.0F / 40, "A fully powered saw should need 40 ticks per log");
+        var thickCut = helper.absolutePos(thickBase.south().east());
+        float thickProgress = level.getBlockState(thickCut).getDestroyProgress(player, level, thickCut);
+        helper.assertTrue(thickProgress == progress / 4, "A two-by-two trunk should take four times as long");
+        helper.assertTrue(player.gameMode.destroyBlock(thickCut), "A corner log should finish the entire thick cut");
+        for (int x = 0; x < 2; x++) {
+            for (int z = 0; z < 2; z++) {
+                for (int y = 0; y <= 4; y++) {
+                    helper.assertBlockPresent(Blocks.AIR, thickBase.offset(x, y, z));
+                }
+            }
+        }
+        helper.assertTrue(player.gameMode.destroyBlock(cut), "The saw should finish the cut");
+        for (int height = 0; height <= 4; height++) {
+            helper.assertBlockPresent(Blocks.AIR, base.above(height));
+        }
+        helper.assertBlockPresent(Blocks.AIR, base.above(3).west());
+        helper.assertTrue(PneumaticMultitoolItem.reserveBlocks(tool) == 2, "Each complete cut should spend one charge");
+
+        helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(beam)), "The saw should cut the first beam block");
+        helper.assertBlockPresent(Blocks.OAK_LOG, beam.above());
+        helper.assertBlockPresent(Blocks.OAK_LEAVES, beam.above(2));
+        helper.succeed();
+    }
+
     @GameTest(template = "routing_empty")
     public static void miningProgressTracksPressureAndSpeedSetting(GameTestHelper helper) {
         BlockPos target = new BlockPos(3, 5, 3);
