@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "DHD",
+    "D D",
     "BMB",
     " H "
   ],
@@ -10,14 +10,14 @@
     "D": {
       "item": "minecraft:diamond"
     },
-    "H": {
-      "item": "overpressure:flexible_hose"
-    },
     "B": {
       "item": "create:brass_sheet"
     },
     "M": {
       "item": "create:precision_mechanism"
+    },
+    "H": {
+      "item": "overpressure:flexible_hose"
     }
   },
   "result": {

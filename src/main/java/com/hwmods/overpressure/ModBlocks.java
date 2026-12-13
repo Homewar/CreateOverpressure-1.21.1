@@ -2,6 +2,10 @@ package com.hwmods.overpressure;
 
 import com.simibubi.create.AllCreativeModeTabs;
 import com.simibubi.create.AllBlocks;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterials;
+import com.simibubi.create.content.equipment.armor.DivingHelmetItem;
+import net.minecraft.resources.ResourceLocation;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -77,6 +81,10 @@ public class ModBlocks {
             "netherite_multitool_core", () -> new PneumaticMultitoolItem(new Item.Properties().fireResistant(), MultitoolTier.NETHERITE));
     public static final DeferredItem<Item> PNEUMATIC_DRILL_ATTACHMENT = ITEMS.register("pneumatic_drill_attachment", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PNEUMATIC_CHAINSAW_ATTACHMENT = ITEMS.register("pneumatic_chainsaw_attachment", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<DivingHelmetItem> ABYSSAL_HELMET = ITEMS.register("abyssal_helmet",
+            () -> new DivingHelmetItem(ArmorMaterials.NETHERITE,
+                    new Item.Properties().fireResistant().durability(ArmorItem.Type.HELMET.getDurability(37)),
+                    ResourceLocation.fromNamespaceAndPath("create", "netherite_diving")));
     public static final DeferredItem<Item> DRILL_HEADLAMP = ITEMS.register("drill_headlamp", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DRILL_AREA_MINING = ITEMS.register("drill_area_mining", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DRILL_VACUUM = ITEMS.register("drill_vacuum", () -> new Item(new Item.Properties()));
@@ -116,6 +124,7 @@ public class ModBlocks {
                         output.accept(NETHERITE_MULTITOOL_CORE.get());
                         output.accept(PNEUMATIC_DRILL_ATTACHMENT.get());
                         output.accept(PNEUMATIC_CHAINSAW_ATTACHMENT.get());
+                        output.accept(ABYSSAL_HELMET.get());
                         output.accept(DRILL_HEADLAMP.get());
                         output.accept(DRILL_AREA_MINING.get());
                         output.accept(DRILL_VACUUM.get());

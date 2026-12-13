@@ -2,19 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " B ",
-    "SPS",
+    " D ",
+    "SMS",
     " B "
   ],
   "key": {
-    "B": {
-      "item": "create:brass_sheet"
+    "D": {
+      "item": "minecraft:diamond"
     },
     "S": {
       "item": "create:shaft"
     },
-    "P": {
+    "M": {
       "item": "create:precision_mechanism"
+    },
+    "B": {
+      "item": "create:brass_sheet"
     }
   },
   "result": {

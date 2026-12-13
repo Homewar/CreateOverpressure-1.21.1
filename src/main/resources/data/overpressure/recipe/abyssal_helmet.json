@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "create:brass_sheet"
+  },
+  "base": {
+    "item": "create:netherite_diving_helmet"
+  },
+  "addition": {
+    "item": "create:framed_glass"
+  },
+  "result": {
+    "id": "overpressure:abyssal_helmet",
+    "count": 1
+  }
+}

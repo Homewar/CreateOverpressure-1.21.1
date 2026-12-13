@@ -261,6 +261,61 @@ public class DrillModuleGameTests {
     }
 
     @GameTest(template = "routing_empty")
+    public static void networkRefillsWornBacktank(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var tool = drill(DrillModule.RECEIVER);
+        var tank = AllItems.COPPER_BACKTANK.asStack();
+        tank.set(AllDataComponents.BACKTANK_AIR, 0);
+        player.setItemSlot(EquipmentSlot.CHEST, tank);
+        player.setItemSlot(EquipmentSlot.MAINHAND, tool);
+        BlockPos port = new BlockPos(10, 5, 10);
+        helper.setBlock(port, ModBlocks.PNEUMATIC_CONNECTOR.get());
+        helper.setBlock(port.south(), ModBlocks.CREATIVE_ITEM_PUMP.get().defaultBlockState()
+                .setValue(ItemPumpBlock.FACING, net.minecraft.core.Direction.NORTH));
+        helper.runAfterDelay(10, () -> {
+            player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(port.east())));
+            Runnable tick = () -> tool.getItem().inventoryTick(tool, level, player, 0, true);
+            PneumaticMultitoolItem.updateHeldPower(tool, player);
+            helper.assertTrue(BacktankUtil.getAir(tank) == 0, "Power checks must not refill the tank");
+            tick.run();
+            helper.assertTrue(BacktankUtil.getAir(tank) > 0, "The network should refill an empty tank");
+            int max = BacktankUtil.maxAir(tank);
+            tank.set(AllDataComponents.BACKTANK_AIR, max - 1);
+            tick.run();
+            helper.assertTrue(tank.get(AllDataComponents.BACKTANK_AIR) == max, "Never overfill a tank");
+            tank.set(AllDataComponents.BACKTANK_AIR, 0);
+            player.setPos(player.position().add(40, 0, 0));
+            tick.run();
+            helper.assertTrue(BacktankUtil.getAir(tank) == 0, "Internal reserve cannot refill a disconnected tank");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "routing_empty")
+    public static void receiverGaugeTracksWornTank(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack tool = drill(DrillModule.RECEIVER);
+        CustomData.update(DataComponents.CUSTOM_DATA, tool, root ->
+                root.getCompound("OverpressureMultitool").putInt("ReserveBlocks", 8));
+        ItemStack tank = AllItems.COPPER_BACKTANK.asStack();
+        player.setItemSlot(EquipmentSlot.CHEST, tank);
+        int max = BacktankUtil.maxAir(tank);
+        tank.set(AllDataComponents.BACKTANK_AIR, max);
+        float full = PneumaticMultitoolItem.gaugeFill(tool, player);
+        tank.set(AllDataComponents.BACKTANK_AIR, max / 2);
+        float half = PneumaticMultitoolItem.gaugeFill(tool, player);
+        tank.set(AllDataComponents.BACKTANK_AIR, 0);
+        float empty = PneumaticMultitoolItem.gaugeFill(tool, player);
+        helper.assertTrue(full > half && Math.abs(half - 0.5F) < 0.001F && half > empty && empty > 0,
+                "The gauge should combine the reserve with the worn tank, even when empty");
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        helper.assertTrue(PneumaticMultitoolItem.gaugeFill(tool, player) == 0.5F,
+                "Removing the tank should restore the reserve-only scale");
+        helper.succeed();
+    }
+
+    @GameTest(template = "routing_empty")
     public static void receiverReducesBacktankAirUse(GameTestHelper helper) {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos pos = helper.absolutePos(new BlockPos(3, 5, 3));
@@ -277,6 +332,37 @@ public class DrillModuleGameTests {
         helper.assertTrue(normalCost > 1 && Math.abs(upgradedCost * 2 - normalCost) <= 1,
                 "The receiver should halve tank air use, within whole-unit rounding");
         helper.succeed();
+    }
+
+    @GameTest(template = "routing_empty")
+    public static void abyssalHelmetLightsWaterOnlyWhileWorn(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = fakePlayer(helper);
+        BlockPos eye = helper.absolutePos(new BlockPos(4, 6, 4));
+        player.setPos(eye.getX() + 0.5, eye.getY() + 0.5 - player.getEyeHeight(), eye.getZ() + 0.5);
+        level.setBlockAndUpdate(eye, Blocks.WATER.defaultBlockState());
+        var helmet = ModBlocks.ABYSSAL_HELMET.toStack();
+        var reference = AllItems.NETHERITE_DIVING_HELMET.asStack();
+        helper.assertTrue(helmet.getMaxDamage() == reference.getMaxDamage()
+                && helmet.has(DataComponents.FIRE_RESISTANT)
+                && helmet.is(net.minecraft.tags.ItemTags.HEAD_ARMOR)
+                && ModBlocks.ABYSSAL_HELMET.get().getMaterial().equals(net.minecraft.world.item.ArmorMaterials.NETHERITE),
+                "Abyssal helmet should match Create netherite diving armor");
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        DrillLightBlock.updateLight(level, player);
+        helper.runAfterDelay(5, () -> {
+            var state = level.getBlockState(eye);
+            helper.assertTrue(state.is(ModBlocks.DRILL_LIGHT.get()) && state.getFluidState().isSource()
+                    && state.getLightEmission(level, eye) == 14, "The worn helmet should illuminate water without a tool");
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ModBlocks.ABYSSAL_HELMET.toStack());
+            DrillLightBlock.updateLight(level, player);
+        });
+        helper.runAfterDelay(9, () -> {
+            helper.assertTrue(level.getBlockState(eye).is(Blocks.WATER) && level.getFluidState(eye).isSource(),
+                    "Removing the helmet should turn off its light and restore the water");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "routing_empty")

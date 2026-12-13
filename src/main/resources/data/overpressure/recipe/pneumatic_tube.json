@@ -1,13 +1,17 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    " T ",
-    "T T",
-    " T "
+    " C ",
+    "GGG",
+    " C "
   ],
   "key": {
-    "T": {
-      "item": "minecraft:tinted_glass"
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "G": {
+      "item": "minecraft:glass"
     }
   },
   "result": {

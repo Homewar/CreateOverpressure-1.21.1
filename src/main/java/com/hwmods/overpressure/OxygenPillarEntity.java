@@ -14,6 +14,15 @@ import net.minecraft.world.phys.Vec3;
 
 /** A visual, non-colliding relay for the multitool pneumatic network. */
 public class OxygenPillarEntity extends Entity {
+    static final double BASE_RENDER_DISTANCE = 96.0;
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        // The narrow hitbox would otherwise hide the pillar before its hoses.
+        double range = BASE_RENDER_DISTANCE * Entity.getViewScale();
+        return distance < range * range;
+    }
+
     private static final EntityDataAccessor<Boolean> GLOWING =
             SynchedEntityData.defineId(OxygenPillarEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Direction> MOUNT_FACE =

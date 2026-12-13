@@ -1,19 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
     " T ",
-    "TBT",
+    "HBH",
     " T "
   ],
   "key": {
     "T": {
       "item": "overpressure:pneumatic_tube"
     },
+    "H": {
+      "item": "overpressure:flexible_hose"
+    },
     "B": {
       "item": "create:brass_casing"
     }
   },
   "result": {
-    "id": "overpressure:pneumatic_connector"
+    "id": "overpressure:pneumatic_connector",
+    "count": 2
   }
 }

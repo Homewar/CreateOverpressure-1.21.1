@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -17,6 +18,9 @@ public final class MultitoolModuleRenderer {
     private static final ModelResourceLocation STOCK_HOUSING = ModelResourceLocation.standalone(
             ResourceLocation.fromNamespaceAndPath(ModBlocks.DRILL_ADVANCED_RECEIVER.getId().getNamespace(),
                     "item/drill_stock_housing"));
+    private static final ModelResourceLocation PRESSURE_NEEDLE = ModelResourceLocation.standalone(
+            ResourceLocation.fromNamespaceAndPath(ModBlocks.DRILL_ADVANCED_RECEIVER.getId().getNamespace(),
+                    "item/drill_pressure_needle"));
     private static final Mount[] MOUNTS = {
         new Mount(DrillModule.HEADLAMP, ModBlocks.DRILL_HEADLAMP, 7.5, 13.1, 12, 0.43),
         new Mount(DrillModule.VACUUM, ModBlocks.DRILL_VACUUM, 7.625, 1.85, 10.5, 0.46),
@@ -29,6 +33,7 @@ public final class MultitoolModuleRenderer {
 
     static void registerModels(ModelEvent.RegisterAdditional event) {
         event.register(STOCK_HOUSING);
+        event.register(PRESSURE_NEEDLE);
         for (Mount mount : MOUNTS) {
             event.register(mount.model());
         }
@@ -52,11 +57,35 @@ public final class MultitoolModuleRenderer {
             pose.translate(-0.5, -0.5, -0.5);
             renderer.renderModelLists(mirror ? new MirroredMultitoolModel(model) : model, stack, light, overlay,
                     pose, buffers.getBuffer(Sheets.cutoutBlockSheet()));
-            if (mount.module() == DrillModule.CARGO_DOCK) {
+            if (installed && mount.module() == DrillModule.RECEIVER) {
+                // The dial faces -Z. Reflect the sweep along with the coloured end marks.
+                float fill = PneumaticMultitoolItem.gaugeFill(stack, ownerOf(stack));
+                float angle = 180.0F * fill - 90.0F;
+                pose.translate((mirror ? 16 - 5.65 : 5.65) / 16, 14.29 / 16, 8.19 / 16);
+                pose.mulPose(Axis.ZP.rotationDegrees(mirror ? -angle : angle));
+                pose.translate(-0.5, -0.5, -0.5);
+                renderer.renderModelLists(models.getModel(PRESSURE_NEEDLE), stack, light, overlay,
+                        pose, buffers.getBuffer(Sheets.cutoutBlockSheet()));
+            } else if (mount.module() == DrillModule.CARGO_DOCK) {
                 renderStorage(renderer, stack, pose, buffers, light, overlay);
             }
             pose.popPose();
         }
+    }
+
+    private static Player ownerOf(ItemStack tool) {
+        var client = Minecraft.getInstance();
+        if (client.level == null) return null;
+        // Match by identity so an identical tool on a stand cannot borrow the viewer's air.
+        for (Player player : client.level.players()) {
+            if (player.getMainHandItem() == tool || player.getOffhandItem() == tool) return player;
+        }
+        if (client.player != null) {
+            for (ItemStack slot : client.player.getInventory().items) {
+                if (slot == tool) return client.player;
+            }
+        }
+        return null;
     }
 
     private static void renderStorage(ItemRenderer renderer, ItemStack tool, PoseStack pose,

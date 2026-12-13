@@ -15,7 +15,10 @@ public final class MultitoolUpgradeTooltips {
     static void describeUpgrade(ItemTooltipEvent event) {
         var stack = event.getItemStack();
         Item item = stack.getItem();
-        if (DrillModule.from(stack) != null || item == ModBlocks.IRON_CORE_UPGRADE.get()
+        if (DrillModule.from(stack) != null || item == ModBlocks.ABYSSAL_HELMET.get()
+                || item == ModBlocks.PNEUMATIC_DRILL_ATTACHMENT.get()
+                || item == ModBlocks.PNEUMATIC_CHAINSAW_ATTACHMENT.get()
+                || item == ModBlocks.IRON_CORE_UPGRADE.get()
                 || item == ModBlocks.GOLD_CORE_UPGRADE.get() || item == ModBlocks.DIAMOND_CORE_UPGRADE.get()
                 || item == ModBlocks.NETHERITE_CORE_UPGRADE.get()) {
             event.getToolTip().add(Component.translatable(item.getDescriptionId() + ".description")

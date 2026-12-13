@@ -1,15 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    "III"
+    "III",
+    " A "
   ],
   "key": {
     "I": {
       "item": "create:iron_sheet"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
     }
   },
   "result": {
     "id": "overpressure:grind_rail",
-    "count": 8
+    "count": 12
   }
 }

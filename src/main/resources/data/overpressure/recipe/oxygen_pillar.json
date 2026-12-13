@@ -2,23 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " K ",
-    "CIC",
-    " K "
+    " I ",
+    "CHC",
+    " I "
   ],
   "key": {
-    "K": {
-      "item": "minecraft:kelp"
+    "I": {
+      "item": "minecraft:iron_nugget"
     },
     "C": {
       "item": "create:copper_sheet"
     },
-    "I": {
-      "item": "minecraft:iron_nugget"
+    "H": {
+      "item": "overpressure:flexible_hose"
     }
   },
   "result": {
     "id": "overpressure:oxygen_pillar",
-    "count": 2
+    "count": 4
   }
 }

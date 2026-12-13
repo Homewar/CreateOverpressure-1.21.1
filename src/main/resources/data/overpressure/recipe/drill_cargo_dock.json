@@ -3,13 +3,16 @@
   "category": "equipment",
   "ingredients": [
     {
-      "item": "minecraft:chest"
+      "item": "create:chute"
     },
     {
       "item": "create:brass_casing"
     },
     {
-      "item": "create:chute"
+      "item": "create:iron_sheet"
+    },
+    {
+      "item": "create:iron_sheet"
     }
   ],
   "result": {

@@ -10,10 +10,10 @@
       "item": "create:copper_sheet"
     },
     "L": {
-      "item": "minecraft:leather"
+      "item": "minecraft:dried_kelp"
     },
     "K": {
-      "item": "minecraft:dried_kelp"
+      "item": "minecraft:leather"
     }
   },
   "result": {

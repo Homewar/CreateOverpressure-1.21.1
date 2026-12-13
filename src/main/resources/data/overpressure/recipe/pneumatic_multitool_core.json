@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "BLB",
-    "TMB",
-    " A "
+    "CPC",
+    "TMC",
+    " H "
   ],
   "key": {
-    "B": {
+    "C": {
       "item": "create:copper_sheet"
     },
-    "L": {
-      "item": "minecraft:redstone_lamp"
+    "P": {
+      "item": "create:fluid_pipe"
     },
     "T": {
       "item": "overpressure:pneumatic_tube"
@@ -19,8 +19,8 @@
     "M": {
       "item": "create:precision_mechanism"
     },
-    "A": {
-      "item": "create:andesite_alloy"
+    "H": {
+      "item": "overpressure:flexible_hose"
     }
   },
   "result": {

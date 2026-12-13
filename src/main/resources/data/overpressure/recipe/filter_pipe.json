@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " P ",
-    "PEP",
+    " T ",
+    "TFT",
     " B "
   ],
   "key": {
-    "P": {
+    "T": {
       "item": "overpressure:pneumatic_tube"
     },
-    "E": {
-      "item": "create:electron_tube"
+    "F": {
+      "item": "create:filter"
     },
     "B": {
       "item": "create:brass_sheet"

@@ -3,13 +3,16 @@
   "category": "equipment",
   "ingredients": [
     {
-      "item": "create:copper_backtank"
+      "item": "create:fluid_tank"
     },
     {
       "item": "create:precision_mechanism"
     },
     {
-      "item": "create:brass_sheet"
+      "item": "create:fluid_pipe"
+    },
+    {
+      "item": "overpressure:flexible_hose"
     }
   ],
   "result": {

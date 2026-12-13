@@ -1,22 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    " I ",
-    "CTC",
-    " F "
+    " T ",
+    "CFC",
+    " T "
   ],
   "key": {
+    "T": {
+      "item": "overpressure:pneumatic_tube"
+    },
     "C": {
-      "item": "create:brass_sheet"
+      "item": "create:copper_sheet"
     },
     "F": {
       "item": "create:andesite_funnel"
-    },
-    "I": {
-      "item": "minecraft:iron_nugget"
-    },
-    "T": {
-      "item": "overpressure:pneumatic_tube"
     }
   },
   "result": {

@@ -6,6 +6,7 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LightBlock;
@@ -14,12 +15,20 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** A temporary light source that expires when its holder moves or puts the drill away. */
+/** A shared temporary light for the diving helmet and multitool lamp. */
 public final class DrillLightBlock extends LightBlock {
     private static final int CHECK_INTERVAL = 2;
     private static final int HANDOFF_TICKS = 4;
     private static final double ANCHOR_MARGIN = 0.20;
-    private static final int LIGHT_LEVEL = 14;
+    public static final int LIGHT_LEVEL = 14;
+    private static volatile java.util.UUID shaderPlayer;
+    private static volatile long shaderLightUntil;
+
+    // Only the integrated server shares this state. Expire it when the pack stops polling the uniform.
+    public static void markShaderLight(Player player) {
+        shaderPlayer = player.getUUID();
+        shaderLightUntil = System.nanoTime() + 1_000_000_000L;
+    }
     private static final int UPDATE_LIGHT = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE;
     private static final Map<Player, LightAnchor> ANCHORS = new WeakHashMap<>();
 
@@ -52,8 +61,12 @@ public final class DrillLightBlock extends LightBlock {
     }
 
     private static boolean hasHeadlamp(Player player) {
+        if (player.getUUID().equals(shaderPlayer) && System.nanoTime() < shaderLightUntil
+                && player.getItemBySlot(EquipmentSlot.HEAD).is(ModBlocks.ABYSSAL_HELMET.get())
+                && player.level().getServer().getPlayerCount() == 1) return false;
         return player.isAlive() && !player.isSpectator()
-                && (PneumaticMultitoolItem.hasActiveDrillModule(player.getMainHandItem(), DrillModule.HEADLAMP)
+                && (player.getItemBySlot(EquipmentSlot.HEAD).is(ModBlocks.ABYSSAL_HELMET.get())
+                || PneumaticMultitoolItem.hasActiveDrillModule(player.getMainHandItem(), DrillModule.HEADLAMP)
                 || PneumaticMultitoolItem.hasActiveDrillModule(player.getOffhandItem(), DrillModule.HEADLAMP));
     }
 

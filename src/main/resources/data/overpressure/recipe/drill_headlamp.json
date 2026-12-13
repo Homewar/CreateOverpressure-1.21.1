@@ -6,10 +6,10 @@
       "item": "minecraft:lantern"
     },
     {
-      "item": "create:brass_sheet"
+      "item": "create:copper_sheet"
     },
     {
-      "item": "minecraft:glowstone_dust"
+      "item": "create:framed_glass"
     }
   ],
   "result": {

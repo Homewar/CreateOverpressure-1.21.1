@@ -2,28 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "HMH",
-    "SNC",
-    " D "
+    " H ",
+    "BMB",
+    " N "
   ],
   "key": {
     "H": {
       "item": "overpressure:flexible_hose"
     },
+    "B": {
+      "item": "create:brass_sheet"
+    },
     "M": {
       "item": "create:precision_mechanism"
     },
-    "S": {
-      "item": "minecraft:netherite_scrap"
-    },
     "N": {
       "item": "minecraft:netherite_ingot"
-    },
-    "C": {
-      "item": "create:brass_casing"
-    },
-    "D": {
-      "item": "minecraft:diamond"
     }
   },
   "result": {

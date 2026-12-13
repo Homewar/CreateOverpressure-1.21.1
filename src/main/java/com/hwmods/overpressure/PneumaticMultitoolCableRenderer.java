@@ -123,11 +123,12 @@ public final class PneumaticMultitoolCableRenderer {
 
     private static List<NetworkNode> networkNodes(Minecraft minecraft, Vec3 camera) {
         List<NetworkNode> nodes = new ArrayList<>();
+        double range = OxygenPillarEntity.BASE_RENDER_DISTANCE;
         for (OxygenPillarEntity pillar : minecraft.level.getEntitiesOfClass(OxygenPillarEntity.class,
-                new net.minecraft.world.phys.AABB(camera, camera).inflate(96.0D)))
+                new net.minecraft.world.phys.AABB(camera, camera).inflate(range)))
             nodes.add(NetworkNode.forPillar(pillar));
-        BlockPos min = BlockPos.containing(camera.add(-96, 0, -96));
-        BlockPos max = BlockPos.containing(camera.add(96, 0, 96));
+        BlockPos min = BlockPos.containing(camera.add(-range, 0, -range));
+        BlockPos max = BlockPos.containing(camera.add(range, 0, range));
         for (int x = min.getX() >> 4; x <= (max.getX() >> 4); x++) {
             for (int z = min.getZ() >> 4; z <= (max.getZ() >> 4); z++) {
                 if (minecraft.level.getChunkSource().getChunk(x, z,
@@ -290,11 +291,12 @@ public final class PneumaticMultitoolCableRenderer {
         var camera = minecraft.gameRenderer.getMainCamera();
         long now = Util.getNanos();
         if (firstPerson) {
-            // The hand pass cancels the camera rotation in its pose stack.
-            // Store the resulting socket in view space for the next world pass.
-            Quaternionf worldToView = camera.rotation().conjugate(new Quaternionf());
-            worldToView.transform(transformed);
-            worldToView.transform(transformedNormal);
+            // Vanilla puts inverse camera rotation in the hand pose. Iris instead
+            // starts it at identity and applies bobbing in the model-view matrix.
+            // Use the same transform as the hand vertices in either pass.
+            var handView = RenderSystem.getModelViewMatrix();
+            handView.transform(transformed);
+            handView.transform(transformedNormal);
             var projection = RenderSystem.getProjectionMatrix();
             FIRST_PERSON_TOOL_PORTS.put(stack, new FirstPersonToolPort(transformed, transformedNormal,
                     projection.m00(), projection.m11(), now));

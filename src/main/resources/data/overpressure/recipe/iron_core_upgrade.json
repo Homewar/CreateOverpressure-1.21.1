@@ -2,15 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "I I",
-    " A "
+    " I ",
+    "IAI",
+    " H "
   ],
   "key": {
     "I": {
-      "item": "minecraft:iron_ingot"
+      "item": "create:iron_sheet"
     },
     "A": {
       "item": "create:andesite_alloy"
+    },
+    "H": {
+      "item": "overpressure:flexible_hose"
     }
   },
   "result": {

@@ -206,7 +206,10 @@ public class MultitoolRadialScreen extends AbstractContainerScreen<DrillSettings
             else if (menu.isUpgradeSlot(index)) key = "drill_settings.upgrade_tip";
         }
         if (key != null) {
-            graphics.renderTooltip(font, Component.translatable("screen.overpressure." + key), mouseX, mouseY);
+            Component tip = key.equals("multitool.hint")
+                    ? Component.translatable("screen.overpressure.multitool.hint", MultitoolClient.CYCLE.getTranslatedKeyMessage())
+                    : Component.translatable("screen.overpressure." + key);
+            graphics.renderTooltip(font, tip, mouseX, mouseY);
         }
     }
 

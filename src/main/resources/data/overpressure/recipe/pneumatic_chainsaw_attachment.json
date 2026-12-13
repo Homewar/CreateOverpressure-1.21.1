@@ -2,21 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "INI",
-    " S ",
-    " H "
+    "IDI",
+    " R ",
+    " S "
   ],
   "key": {
-    "N": {
-      "item": "minecraft:netherite_ingot"
-    },
     "I": {
       "item": "create:iron_sheet"
     },
-    "S": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "R": {
       "item": "create:mechanical_saw"
     },
-    "H": {
+    "S": {
       "item": "create:shaft"
     }
   },

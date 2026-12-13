@@ -1,22 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    " P ",
-    "PKP",
+    " T ",
+    "TCT",
     " G "
   ],
   "key": {
-    "P": {
+    "T": {
       "item": "overpressure:pneumatic_tube"
     },
-    "K": {
-      "item": "create:brass_casing"
+    "C": {
+      "item": "create:andesite_casing"
     },
     "G": {
       "item": "create:cogwheel"
     }
   },
   "result": {
-    "id": "overpressure:devider"
+    "id": "overpressure:devider",
+    "count": 1
   }
 }

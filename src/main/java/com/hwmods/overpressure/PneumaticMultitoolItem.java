@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.equipment.armor.BacktankItem;
 import com.simibubi.create.content.equipment.armor.BacktankUtil;
 
 import net.minecraft.ChatFormatting;
@@ -449,11 +451,23 @@ public class PneumaticMultitoolItem extends Item {
         }
 
         if (isSelected && entity instanceof Player player) {
-            updateHeldPower(stack, player);
+            float flow = updateHeldPower(stack, player);
+            // Mining packets also refresh power. Only the inventory tick may add air.
+            if (!level.isClientSide && flow > 0 && selected(stack) != Attachment.NONE) {
+                ItemStack tank = player.getItemBySlot(BacktankItem.SLOT);
+                if (tank.getItem() instanceof BacktankItem) {
+                    int air = BacktankUtil.getAir(tank);
+                    int capacity = BacktankUtil.maxAir(tank);
+                    if (air < capacity) {
+                        int rate = Math.round(4.0F * flow / PneumaticConnectorBlockEntity.MAX_FLOW_SPEED);
+                        tank.set(AllDataComponents.BACKTANK_AIR, Math.min(capacity, air + rate));
+                    }
+                }
+            }
         }
     }
 
-    public static void updateHeldPower(ItemStack stack, Player player) {
+    public static float updateHeldPower(ItemStack stack, Player player) {
         Level level = player.level();
         PneumaticAirNetwork.Supply supply = PneumaticAirNetwork.findToolSupply(level, player.position(), from(stack).tier().range());
         PneumaticConnectorBlockEntity connector = supply == null ? null : supply.connector();
@@ -482,6 +496,7 @@ public class PneumaticMultitoolItem extends Item {
                 }
             });
         }
+        return detectedSpeed;
     }
 
     @Override
@@ -489,7 +504,9 @@ public class PneumaticMultitoolItem extends Item {
         Attachment active = selected(stack);
         tooltip.add(Component.translatable("tooltip.overpressure.multitool.active", Component.translatable(
                 "message.overpressure.multitool.selected." + active.id)).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.overpressure.multitool.controls").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.overpressure.multitool.controls",
+                Component.keybind("key.overpressure.multitool_cycle")).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("tooltip.overpressure.multitool.connector_range").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.overpressure.multitool.tier_limits", moduleCount(stack),
                 tier.slots(), tier.range()).withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.overpressure.multitool.tube_speed").withStyle(ChatFormatting.DARK_GRAY));
@@ -529,6 +546,31 @@ public class PneumaticMultitoolItem extends Item {
         return reserveBlocks(stack) > 0
                 || hasEnoughBacktankAir(stack, player)
                 || connectorSpeed(stack, player) > 0.0F;
+    }
+
+    static float gaugeFill(ItemStack tool, LivingEntity owner) {
+        int reserve = reserveBlocks(tool);
+        if (owner == null) return (float) reserve / MAX_RESERVE_BLOCKS;
+
+        long air = 0;
+        long capacity = 0;
+        for (ItemStack tank : BacktankUtil.getAllWithAir(owner)) {
+            air += BacktankUtil.getAir(tank);
+            capacity += BacktankUtil.maxAir(tank);
+        }
+        // Create excludes empty tanks from its supplier list. Keep the worn tank on the scale.
+        ItemStack worn = owner.getItemBySlot(BacktankItem.SLOT);
+        if (worn.getItem() instanceof BacktankItem
+                && !BacktankUtil.hasAirRemaining(worn)) {
+            capacity += BacktankUtil.maxAir(worn);
+        }
+        if (capacity == 0) return (float) reserve / MAX_RESERVE_BLOCKS;
+
+        // Convert the block reserve to the same milli-air units used by mining.
+        long cost = airCostPerBlockMilli(tool);
+        long available = Math.max(0L, air * 1000 - data(tool).getInt(AIR_REMAINDER));
+        if (air < airRequiredForNextBlock(tool)) available = 0;
+        return Math.clamp((reserve * cost + available) / (float) (MAX_RESERVE_BLOCKS * cost + capacity * 1000), 0F, 1F);
     }
 
     private static boolean hasEnoughBacktankAir(ItemStack stack, LivingEntity miner) {

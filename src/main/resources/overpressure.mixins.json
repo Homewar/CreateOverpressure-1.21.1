@@ -19,6 +19,8 @@
     "TreeCutterTreeAccessor"
   ],
   "client": [
+    "AbyssalHelmetMixin",
+    "IrisHelmetLightMixin",
     "SectionPickItemMixin",
     "ValueSettingsClientMixin",
     "GrindRailPlayerPoseMixin",

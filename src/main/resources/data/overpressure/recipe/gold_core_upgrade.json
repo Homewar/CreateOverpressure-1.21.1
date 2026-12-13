@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     " G ",
-    "BMB",
+    "BEB",
     " H "
   ],
   "key": {
@@ -13,8 +13,8 @@
     "B": {
       "item": "create:brass_sheet"
     },
-    "M": {
-      "item": "create:precision_mechanism"
+    "E": {
+      "item": "create:electron_tube"
     },
     "H": {
       "item": "overpressure:flexible_hose"

@@ -1,14 +1,20 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    {
-      "item": "overpressure:grind_rail"
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    " A "
+  ],
+  "key": {
+    "I": {
+      "item": "create:iron_sheet"
     },
-    {
+    "A": {
       "item": "create:andesite_alloy"
     }
-  ],
+  },
   "result": {
-    "id": "overpressure:grind_rail_support"
+    "id": "overpressure:grind_rail_support",
+    "count": 2
   }
 }

@@ -131,6 +131,10 @@ public class OxygenPillarGameTests {
             var empty = NeoForge.EVENT_BUS.post(new LivingBreatheEvent(player, false, 1, 0));
             helper.assertTrue(empty.canBreathe(), "A powered pillar should also supply an empty suit");
 
+            player.setItemSlot(EquipmentSlot.HEAD, ModBlocks.ABYSSAL_HELMET.toStack());
+            var helmet = NeoForge.EVENT_BUS.post(new LivingBreatheEvent(player, false, 1, 0));
+            helper.assertTrue(helmet.canBreathe(), "The abyssal helmet should accept pillar air with an empty tank");
+
             helper.setBlock(pump, Blocks.AIR);
             tank.set(AllDataComponents.BACKTANK_AIR, 60);
             var disconnected = NeoForge.EVENT_BUS.post(new LivingBreatheEvent(player, false, 1, 0));
