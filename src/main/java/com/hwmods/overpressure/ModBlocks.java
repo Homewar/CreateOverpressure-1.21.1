@@ -78,6 +78,7 @@ public class ModBlocks {
     public static final DeferredItem<Item> PNEUMATIC_DRILL_ATTACHMENT = ITEMS.register("pneumatic_drill_attachment", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PNEUMATIC_CHAINSAW_ATTACHMENT = ITEMS.register("pneumatic_chainsaw_attachment", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DRILL_HEADLAMP = ITEMS.register("drill_headlamp", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> DRILL_AREA_MINING = ITEMS.register("drill_area_mining", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DRILL_VACUUM = ITEMS.register("drill_vacuum", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DRILL_FILTERED_VACUUM = ITEMS.register("drill_filtered_vacuum", () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> DRILL_CARGO_DOCK = ITEMS.register("drill_cargo_dock", () -> new Item(new Item.Properties()));
@@ -116,6 +117,7 @@ public class ModBlocks {
                         output.accept(PNEUMATIC_DRILL_ATTACHMENT.get());
                         output.accept(PNEUMATIC_CHAINSAW_ATTACHMENT.get());
                         output.accept(DRILL_HEADLAMP.get());
+                        output.accept(DRILL_AREA_MINING.get());
                         output.accept(DRILL_VACUUM.get());
                         output.accept(DRILL_FILTERED_VACUUM.get());
                         output.accept(DRILL_CARGO_DOCK.get());

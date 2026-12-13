@@ -2,6 +2,7 @@ package com.hwmods.overpressure.mixin;
 
 import com.hwmods.overpressure.PneumaticMultitoolItem;
 import com.hwmods.overpressure.SawTreeFelling;
+import com.hwmods.overpressure.DrillAreaMining;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -20,12 +22,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerPlayerGameMode.class)
 public abstract class MultitoolServerMiningMixin {
     @Shadow @Final protected ServerPlayer player;
+    @Unique private BlockPos overpressure$cutPos;
+    @Unique private Direction overpressure$cutFace;
+    @Unique private boolean overpressure$areaMining;
 
     @Inject(method = "removeBlock", at = @At("RETURN"))
     private void overpressure$fellAfterCut(BlockPos pos, BlockState state, boolean canHarvest,
             CallbackInfoReturnable<Boolean> result) {
         if (result.getReturnValueZ() && (canHarvest || player.isCreative())) {
             SawTreeFelling.afterCut(player, pos, state);
+            if (!overpressure$areaMining && pos.equals(overpressure$cutPos)) {
+                overpressure$areaMining = true;
+                try {
+                    DrillAreaMining.afterBreak(player, pos, state, overpressure$cutFace);
+                } finally {
+                    overpressure$areaMining = false;
+                }
+            }
         }
     }
 
@@ -45,7 +58,10 @@ public abstract class MultitoolServerMiningMixin {
         PneumaticMultitoolItem.updateHeldPower(stack, player);
         if (!tool.canAttackBlock(level.getBlockState(pos), level, pos, player)) {
             callback.cancel();
+            return;
         }
+        overpressure$cutPos = pos.immutable();
+        overpressure$cutFace = face;
     }
     @Redirect(method = "handleBlockBreakAction", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayerGameMode;isCreative()Z"))

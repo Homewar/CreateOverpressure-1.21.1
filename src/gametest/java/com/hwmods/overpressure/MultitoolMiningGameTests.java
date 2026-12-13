@@ -22,6 +22,55 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class MultitoolMiningGameTests {
     @GameTest(template = "routing_empty")
+    public static void expanderMinesOnlyTheSelectedPlane(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "AreaTest"));
+        var tool = ModBlocks.PNEUMATIC_MULTITOOL_CORE.toStack();
+        CustomData.update(DataComponents.CUSTOM_DATA, tool, root -> {
+            CompoundTag data = new CompoundTag();
+            data.putBoolean("DrillInstalled", true);
+            data.putInt("DrillModules", DrillModule.AREA_MINING.bit());
+            data.putInt("ReserveBlocks", 16);
+            root.put("OverpressureMultitool", data);
+        });
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        var center = helper.absolutePos(new BlockPos(10, 5, 10));
+        player.setPos(center.getX() + 0.5, center.getY(), center.getZ() - 2);
+        for (var face : new net.minecraft.core.Direction[] {
+                net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.EAST}) {
+            for (int x = -1; x <= 1; x++) {
+                for (int y = -1; y <= 1; y++) {
+                    for (int z = -1; z <= 1; z++) {
+                        level.setBlockAndUpdate(center.offset(x, y, z), Blocks.STONE.defaultBlockState());
+                    }
+                }
+            }
+            level.removeBlock(center, false);
+            DrillAreaMining.afterBreak(player, center, Blocks.STONE.defaultBlockState(), face);
+            for (int x = -1; x <= 1; x++) {
+                for (int y = -1; y <= 1; y++) {
+                    for (int z = -1; z <= 1; z++) {
+                        boolean inPlane = switch (face.getAxis()) {
+                            case X -> x == 0;
+                            case Y -> y == 0;
+                            case Z -> z == 0;
+                        };
+                        helper.assertTrue(level.getBlockState(center.offset(x, y, z)).isAir() == inPlane,
+                                "The expander should remove exactly the selected 3x3 plane");
+                    }
+                }
+            }
+            CustomData.update(DataComponents.CUSTOM_DATA, tool,
+                    root -> root.getCompound("OverpressureMultitool").putInt("ReserveBlocks", 16));
+        }
+        player.setShiftKeyDown(true);
+        level.setBlockAndUpdate(center.east(), Blocks.STONE.defaultBlockState());
+        DrillAreaMining.afterBreak(player, center, Blocks.STONE.defaultBlockState(), net.minecraft.core.Direction.UP);
+        helper.assertTrue(level.getBlockState(center.east()).is(Blocks.STONE), "Sneaking should keep adjacent blocks");
+        helper.succeed();
+    }
+
+    @GameTest(template = "routing_empty")
     public static void sawFellsTreeAfterSlowCut(GameTestHelper helper) {
         BlockPos base = new BlockPos(10, 5, 10);
         BlockPos beam = base.east(4);

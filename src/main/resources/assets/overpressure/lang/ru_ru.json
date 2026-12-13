@@ -195,5 +195,16 @@
   "overpressure.ponder.arm_capsule_routing.text_2": "Установите в каждый выходной коннектор адресный фильтр упаковок.",
   "overpressure.ponder.arm_capsule_routing.text_3": "Рука сравнивает адрес коробки и переносит её к подходящему коннектору.",
   "overpressure.ponder.arm_capsule_routing.text_4": "Оставьте один коннектор без фильтра: он станет запасным маршрутом для коробок без адреса.",
-  "overpressure.ponder.arm_capsule_routing.text_5": "В запасной выход также попадут именованные коробки, адрес которых не подходит ни одному фильтру."
+  "overpressure.ponder.arm_capsule_routing.text_5": "В запасной выход также попадут именованные коробки, адрес которых не подходит ни одному фильтру.",
+  "item.overpressure.drill_area_mining": "Расширитель бура 3×3",
+  "item.overpressure.drill_headlamp.description": "Освещает пространство, пока мультитул в руке.",
+  "item.overpressure.drill_vacuum.description": "Притягивает выпавшие предметы в радиусе 5 блоков.",
+  "item.overpressure.drill_advanced_receiver.description": "Вдвое снижает расход воздуха из надетого баллона.",
+  "item.overpressure.drill_filtered_vacuum.description": "Притягивает предметы в радиусе 5 блоков по настроенному фильтру.",
+  "item.overpressure.drill_cargo_dock.description": "Складывает собранные предметы в установленный переносной контейнер.",
+  "item.overpressure.drill_area_mining.description": "Бурит плоскость 3×3. Крадитесь для одного блока. Воздух тратится за каждый блок.",
+  "item.overpressure.iron_core_upgrade.description": "Улучшает медное ядро до железного: 2 слота, радиус подключения 6 блоков.",
+  "item.overpressure.gold_core_upgrade.description": "Улучшает железное ядро до золотого: 3 слота, радиус подключения 8 блоков.",
+  "item.overpressure.diamond_core_upgrade.description": "Улучшает золотое ядро до алмазного: 4 слота, радиус подключения 16 блоков.",
+  "item.overpressure.netherite_core_upgrade.description": "Улучшает алмазное ядро до незеритового: 6 слотов, радиус подключения 24 блока."
 }

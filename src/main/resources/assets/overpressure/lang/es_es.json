@@ -167,5 +167,16 @@
   "overpressure.ponder.arm_capsule_routing.text_2": "Coloca un filtro de paquetes con una dirección en cada conector de destino.",
   "overpressure.ponder.arm_capsule_routing.text_3": "El brazo compara la dirección del paquete y lo lleva al conector correspondiente.",
   "overpressure.ponder.arm_capsule_routing.text_4": "Deja un conector sin filtrar como ruta de reserva para paquetes sin dirección.",
-  "overpressure.ponder.arm_capsule_routing.text_5": "La ruta de reserva también recibe paquetes con nombre cuya dirección no coincida con ninguna de las salidas filtradas."
+  "overpressure.ponder.arm_capsule_routing.text_5": "La ruta de reserva también recibe paquetes con nombre cuya dirección no coincida con ninguna de las salidas filtradas.",
+  "item.overpressure.drill_area_mining": "Expansor de taladro 3x3",
+  "item.overpressure.drill_headlamp.description": "Ilumina el entorno al sostener la multiherramienta.",
+  "item.overpressure.drill_vacuum.description": "Atrae objetos sueltos en un radio de 5 bloques.",
+  "item.overpressure.drill_advanced_receiver.description": "Reduce a la mitad el consumo de aire del tanque equipado.",
+  "item.overpressure.drill_filtered_vacuum.description": "Atrae objetos en un radio de 5 bloques seg?n el filtro.",
+  "item.overpressure.drill_cargo_dock.description": "Guarda los objetos recogidos en el contenedor port?til instalado.",
+  "item.overpressure.drill_area_mining.description": "Perfora un plano de 3x3. Ag?chate para un solo bloque. Consume aire por bloque.",
+  "item.overpressure.iron_core_upgrade.description": "Mejora el n?cleo de cobre a hierro: 2 ranuras y alcance de 6 bloques.",
+  "item.overpressure.gold_core_upgrade.description": "Mejora el n?cleo de hierro a oro: 3 ranuras y alcance de 8 bloques.",
+  "item.overpressure.diamond_core_upgrade.description": "Mejora el n?cleo de oro a diamante: 4 ranuras y alcance de 16 bloques.",
+  "item.overpressure.netherite_core_upgrade.description": "Mejora el n?cleo de diamante a netherita: 6 ranuras y alcance de 24 bloques."
 }

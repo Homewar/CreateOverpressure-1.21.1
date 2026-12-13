@@ -195,5 +195,16 @@
   "overpressure.ponder.arm_capsule_routing.text_2": "Put a Package Filter with an address into each destination connector.",
   "overpressure.ponder.arm_capsule_routing.text_3": "The arm compares the box address and carries it to the matching connector.",
   "overpressure.ponder.arm_capsule_routing.text_4": "Leave one connector unfiltered as the fallback route for boxes without an address.",
-  "overpressure.ponder.arm_capsule_routing.text_5": "The fallback also receives named boxes whose address matches none of the filtered outputs."
+  "overpressure.ponder.arm_capsule_routing.text_5": "The fallback also receives named boxes whose address matches none of the filtered outputs.",
+  "item.overpressure.drill_area_mining": "3x3 Drill Expander",
+  "item.overpressure.drill_headlamp.description": "Illuminates the area while the multitool is held.",
+  "item.overpressure.drill_vacuum.description": "Pulls loose items within 5 blocks toward you.",
+  "item.overpressure.drill_advanced_receiver.description": "Halves air consumption from a worn backtank.",
+  "item.overpressure.drill_filtered_vacuum.description": "Pulls items within 5 blocks that match the configured filter.",
+  "item.overpressure.drill_cargo_dock.description": "Stores collected items in an inserted portable container.",
+  "item.overpressure.drill_area_mining.description": "Drills a 3x3 plane. Sneak to mine one block. Each block consumes air.",
+  "item.overpressure.iron_core_upgrade.description": "Upgrades the copper core to iron: 2 module slots, 6-block connection range.",
+  "item.overpressure.gold_core_upgrade.description": "Upgrades the iron core to gold: 3 module slots, 8-block connection range.",
+  "item.overpressure.diamond_core_upgrade.description": "Upgrades the gold core to diamond: 4 module slots, 16-block connection range.",
+  "item.overpressure.netherite_core_upgrade.description": "Upgrades the diamond core to netherite: 6 module slots, 24-block connection range."
 }

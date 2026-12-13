@@ -8,7 +8,8 @@ public enum DrillModule {
     VACUUM(2),
     RECEIVER(4),
     FILTERED_VACUUM(8),
-    CARGO_DOCK(16);
+    CARGO_DOCK(16),
+    AREA_MINING(32);
 
     private final int bit;
     DrillModule(int bit) {
@@ -35,6 +36,7 @@ public enum DrillModule {
             case RECEIVER -> ModBlocks.DRILL_ADVANCED_RECEIVER.get();
             case FILTERED_VACUUM -> ModBlocks.DRILL_FILTERED_VACUUM.get();
             case CARGO_DOCK -> ModBlocks.DRILL_CARGO_DOCK.get();
+            case AREA_MINING -> ModBlocks.DRILL_AREA_MINING.get();
         };
     }
 
